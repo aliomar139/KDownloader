@@ -31,26 +31,11 @@ The current integration targets are:
 Website behavior changes frequently, so extraction depends on the bundled yt-dlp version and on the
 source being publicly accessible.
 
-## Highlights
+## Use the app
 
-- Fetches available qualities and presents them in a compact, scrollable format list.
-- Downloads Android-compatible MP4 video with audio or converts audio-only downloads to MP3.
-- Keeps active downloads running through an Android foreground service with progress notifications.
-- Stores completed files in `Download/KDownloader` through MediaStore.
-- Opens and shares completed media with other Android apps using scoped URI permissions.
-- Keeps a searchable local history with video/audio filters and file actions.
-- Accepts links pasted from the clipboard or shared from another Android app.
-- Supports light, dark, and system themes without restarting the app.
-- Retains only the three most recent links on the home screen.
-- Includes a pinned yt-dlp binary whose SHA-256 is verified before every build.
-
-## How it works
-
-1. Paste a supported URL or share one to KDownloader.
-2. Tap **Get formats**.
-3. Select a video quality or **Audio (MP3)**.
-4. Follow progress from the app or notification.
-5. Open, share, or manage the completed file from History.
+1. Paste a link or share one from another Android app.
+2. Tap **Get formats**, then choose a video quality or **Audio (MP3)**.
+3. Follow the download in the app or from its notification. Open and share finished files from History, or find them under `Download/KDownloader`.
 
 ## Technology
 
@@ -79,37 +64,23 @@ app/src/main/java/com/kira/kdownloader/
 └── util/       MediaStore, thumbnails, formatting, and URL helpers
 ```
 
-## Build locally
+## Build and run on Android
 
-### Requirements
+Install Android Studio with SDK 35 and a JDK that supports Java 17. Open the repository in Android Studio so it can create `local.properties` for your SDK. For command-line builds, set `ANDROID_HOME` to the SDK directory or add `sdk.dir=/absolute/path/to/Android/sdk` to `local.properties`.
 
-- Android Studio with Android SDK 35
-- JDK 17
+Run these commands from the repository root in PowerShell. On macOS or Linux, substitute `./gradlew` for `.\gradlew.bat`.
 
-Clone the repository and open it in Android Studio:
-
-```bash
-git clone https://github.com/aliomar139/KDownloader.git
-cd KDownloader
+```powershell
+.\gradlew.bat testDebugUnitTest assembleDebug
 ```
 
-Android Studio normally creates `local.properties` automatically. For a command-line setup, point it
-to your Android SDK:
+Gradle verifies the bundled yt-dlp checksum before building. The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. Start an emulator or connect a device with USB debugging, then run:
 
-```properties
-sdk.dir=/absolute/path/to/Android/sdk
+```powershell
+.\gradlew.bat installDebug
 ```
 
-Useful Gradle tasks:
-
-```bash
-./gradlew assembleDebug
-./gradlew testDebugUnitTest
-./gradlew lintDebug
-./gradlew verifyBundledYtDlp
-```
-
-On Windows, use `gradlew.bat` instead of `./gradlew`.
+For a signed APK or app bundle, use **Build ? Generate Signed Bundle / APK** in Android Studio with your own signing key.
 
 ## Permissions
 

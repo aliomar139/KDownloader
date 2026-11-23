@@ -23,7 +23,7 @@ public final class FormatSelector {
 
     public static List<DownloadChoice> choices(List<FormatInput> formats, String sourceUrl) {
         if (usesSingleVideoQuality(sourceUrl)) {
-            return singleQualityChoices(formats, false);
+            return singleQualityChoices(formats);
         }
         Set<Integer> heights = new HashSet<>();
         for (FormatInput format : formats) if (hasVideo(format) && format.getHeight() != null) heights.add(format.getHeight());
@@ -76,48 +76,34 @@ public final class FormatSelector {
         return videoBytes + (audioBytes == null ? 0 : audioBytes);
     }
 
-    private static List<DownloadChoice> singleQualityChoices(List<FormatInput> formats, boolean allowDirectVideo) {
+    private static List<DownloadChoice> singleQualityChoices(List<FormatInput> formats) {
         Long audioBytes = bestAudioBytes(formats);
-        boolean preferDirectCombined = false;
-        for (FormatInput format : formats) {
-            if (allowDirectVideo && hasVideo(format) && hasAudio(format) && notBlank(format.getUrl())) {
-                preferDirectCombined = true;
-                break;
-            }
-        }
-
-        FormatInput best = null;
+        FormatInput bestVideo = null;
         for (FormatInput candidate : formats) {
-            if (!hasVideo(candidate)) continue;
-            if (best == null || compareVideo(candidate, best, preferDirectCombined) >= 0) best = candidate;
+            if (hasVideo(candidate) && (bestVideo == null || compareVideo(candidate, bestVideo) >= 0)) {
+                bestVideo = candidate;
+            }
         }
 
-        List<DownloadChoice> result = new ArrayList<>();
-        if (best != null) {
-            String selector = FALLBACK_VIDEO_SELECTOR;
-            if (notBlank(best.getFormatId()) && allowDirectVideo) {
-                selector = hasAudio(best) ? best.getFormatId() : best.getFormatId() + "+bestaudio/best";
-            }
-            String directUrl = allowDirectVideo && hasAudio(best) && notBlank(best.getUrl()) ? best.getUrl() : null;
-            Long size = best.getFilesize();
-            Long approxBytes = size == null ? null : size + (hasAudio(best) || audioBytes == null ? 0 : audioBytes);
-            result.add(new DownloadChoice(
-                    best.getHeight() == null ? "Video" : best.getHeight() + "p",
-                    Kind.VIDEO, selector, directUrl,
-                    directUrl == null ? Collections.emptyMap() : best.getHttpHeaders(), approxBytes));
+        List<DownloadChoice> choices = new ArrayList<>();
+        if (bestVideo != null) {
+            Integer height = bestVideo.getHeight();
+            Long videoBytes = bestVideo.getFilesize();
+            Long estimatedBytes = videoBytes == null ? null
+                    : videoBytes + (hasAudio(bestVideo) || audioBytes == null ? 0 : audioBytes);
+            choices.add(new DownloadChoice(
+                    height == null ? "Video" : height + "p",
+                    Kind.VIDEO, FALLBACK_VIDEO_SELECTOR, null, Collections.emptyMap(), estimatedBytes));
         }
-        result.add(audioChoice(audioBytes));
-        return result;
+        choices.add(audioChoice(audioBytes));
+        return choices;
     }
 
-    private static int compareVideo(FormatInput left, FormatInput right, boolean preferDirectCombined) {
-        if (preferDirectCombined) {
-            int direct = Boolean.compare(hasAudio(left) && notBlank(left.getUrl()), hasAudio(right) && notBlank(right.getUrl()));
-            if (direct != 0) return direct;
-        }
-        int height = Integer.compare(left.getHeight() == null ? 0 : left.getHeight(), right.getHeight() == null ? 0 : right.getHeight());
-        if (height != 0) return height;
-        return preferDirectCombined ? 0 : Boolean.compare(hasAudio(left), hasAudio(right));
+    private static int compareVideo(FormatInput left, FormatInput right) {
+        int leftHeight = left.getHeight() == null ? 0 : left.getHeight();
+        int rightHeight = right.getHeight() == null ? 0 : right.getHeight();
+        int heightOrder = Integer.compare(leftHeight, rightHeight);
+        return heightOrder != 0 ? heightOrder : Boolean.compare(hasAudio(left), hasAudio(right));
     }
 
     private static DownloadChoice audioChoice(Long approxBytes) {
@@ -131,6 +117,4 @@ public final class FormatSelector {
     private static boolean hasAudio(FormatInput format) {
         return format.getAcodec() != null && !"none".equals(format.getAcodec());
     }
-
-    private static boolean notBlank(String value) { return value != null && !value.trim().isEmpty(); }
 }
