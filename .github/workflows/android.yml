@@ -20,8 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The systems the README gives build steps for.
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # The README also gives build steps for macOS, which macos.yml checks every week.
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
