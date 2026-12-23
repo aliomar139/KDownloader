@@ -3,9 +3,9 @@
 All notable changes to KDownloader are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-23
 
-Nothing has been released yet. This is what the first release, 1.0, will contain.
+The first release.
 
 ### Added
 
@@ -45,3 +45,5 @@ Nothing has been released yet. This is what the first release, 1.0, will contain
 - The proxy password is encrypted with a key from the Android Keystore and is left out of exports.
 - Importing settings never sends saved proxy credentials to another server.
 - Online thumbnails are not loaded while a proxy is on, because they would reveal the real address.
+
+[1.0.0]: https://github.com/aliomar139/KDownloader/releases/tag/v1.0.0

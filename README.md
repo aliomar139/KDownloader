@@ -36,8 +36,13 @@ also work, but they are not tested regularly.
 
 ## Install
 
-There is no ready-made APK yet, so for now you [build it yourself](#build). It runs on Android 7.0
-and newer, on ARM phones (32 and 64-bit) and x86_64 emulators.
+1. On your phone, open the [latest release](https://github.com/aliomar139/KDownloader/releases/latest)
+   and download the `arm64-v8a` APK. It fits almost every phone; older 32-bit ones need `armeabi-v7a`.
+2. Open the file and allow the install when Android asks.
+
+It needs Android 7.0 or newer. Some countries have extra steps for apps from developers who are not
+[verified with Google](https://developer.android.com/developer-verification). You can also
+[build it yourself](#build).
 
 ## Use the app
 
