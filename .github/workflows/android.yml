@@ -94,7 +94,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: device-report-android-${{ matrix.android }}
-          path: |
-            device-report
-            app/build/reports/androidTests
+          path: device-report
           retention-days: 14
