@@ -13,7 +13,7 @@ Thanks for helping improve KDownloader.
 
 ## Development setup
 
-KDownloader requires JDK 17 and Android SDK 35. Open the repository in Android Studio or configure
+KDownloader requires JDK 17 and Android SDK 37. Open the repository in Android Studio or configure
 `local.properties`, then use the Gradle wrapper.
 
 Before submitting a pull request, run:

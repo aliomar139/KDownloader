@@ -45,10 +45,10 @@ source being publicly accessible.
 | UI | Android Views, Material 3, AppCompat, Fragments |
 | Media engine | yt-dlp through `youtubedl-android` 0.18.1 |
 | Processing | Bundled FFmpeg |
-| Persistence | Room 2.6.1 |
-| Images | Glide 4.16.0 |
+| Persistence | Room 2.8.5 |
+| Images | Glide 5.0.10 |
 | Minimum Android | API 24 (Android 7.0) |
-| Target Android | API 35 |
+| Target Android | API 36 (Android 16) |
 
 Supported native ABIs: `armeabi-v7a`, `arm64-v8a`, and `x86_64`.
 
@@ -66,7 +66,7 @@ app/src/main/java/com/kira/kdownloader/
 
 ## Build and run on Android
 
-Install Android Studio with SDK 35 and a JDK that supports Java 17. Open the repository in Android Studio so it can create `local.properties` for your SDK. For command-line builds, set `ANDROID_HOME` to the SDK directory or add `sdk.dir=/absolute/path/to/Android/sdk` to `local.properties`.
+Install Android Studio with SDK 37 and a JDK that supports Java 17. Open the repository in Android Studio so it can create `local.properties` for your SDK. For command-line builds, set `ANDROID_HOME` to the SDK directory or add `sdk.dir=/absolute/path/to/Android/sdk` to `local.properties`.
 
 Run these commands from the repository root in PowerShell. On macOS or Linux, substitute `./gradlew` for `.\gradlew.bat`.
 
