@@ -107,6 +107,16 @@
         android:layout_height="0dp"
         android:layout_marginTop="12dp"
         android:layout_weight="1">
+        <!-- First, so that it never takes touches from the states above it. -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+            <com.kira.kdownloader.ui.StateView
+                android:id="@+id/error_state"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+        </ScrollView>
         <ScrollView
             android:id="@+id/idle_state"
             android:layout_width="match_parent"
@@ -146,11 +156,6 @@
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_skeleton" />
         </LinearLayout>
-        <com.kira.kdownloader.ui.StateView
-            android:id="@+id/error_state"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone" />
         <LinearLayout
             android:id="@+id/result_state"
             android:layout_width="match_parent"
@@ -196,7 +201,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:ellipsize="end"
-                            android:maxLines="1"
+                            android:maxLines="2"
                             android:textAppearance="@style/TextAppearance.KDownloader.BodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
@@ -232,8 +237,9 @@
                     android:id="@+id/change_link_button"
                     style="@style/Widget.KDownloader.Button.Text"
                     android:layout_width="wrap_content"
-                    android:layout_height="48dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
+                    android:minHeight="48dp"
                     android:text="@string/change_link"
                     app:icon="@drawable/ic_link" />
             </LinearLayout>
@@ -282,8 +288,9 @@
                             android:id="@+id/download_progress_cancel"
                             style="@style/Widget.KDownloader.Button.Text"
                             android:layout_width="wrap_content"
-                            android:layout_height="48dp"
+                            android:layout_height="wrap_content"
                             android:layout_marginStart="4dp"
+                            android:minHeight="48dp"
                             android:text="@string/cancel" />
                     </LinearLayout>
                     <TextView

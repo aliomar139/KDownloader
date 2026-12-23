@@ -38,18 +38,20 @@
             <TextView
                 android:id="@+id/history_status"
                 android:layout_width="wrap_content"
-                android:layout_height="22dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:background="@drawable/bg_badge"
                 android:gravity="center"
+                android:minHeight="22dp"
                 android:paddingHorizontal="8dp"
+                android:paddingVertical="2dp"
                 android:textAppearance="@style/TextAppearance.KDownloader.LabelMedium" />
             <TextView
                 android:id="@+id/history_meta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:textAppearance="@style/TextAppearance.KDownloader.Numeric"
                 android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>

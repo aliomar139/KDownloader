@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">KDownloader</string>
     <string name="available_formats" formatted="false">Available formats</string>
-    <string name="choose_format_hint" formatted="false">Choose a quality or download audio only</string>
+    <string name="choose_format_hint" formatted="false">Pick a quality or audio only</string>
     <string name="change_link" formatted="false">Change link</string>
     <string name="best" formatted="false">Best</string>
     <string name="cancel" formatted="false">Cancel</string>
@@ -21,7 +21,7 @@
     <string name="more_options" formatted="false">More options</string>
     <string name="no_app_available_to_share_this_file" formatted="false">No app available to share this file</string>
     <string name="no_app_on_this_device_can_open_this_file" formatted="false">No app on this device can open this file</string>
-    <string name="no_downloads_match_your_search" formatted="false">No downloads match your search.</string>
+    <string name="no_downloads_match_your_search" formatted="false">No downloads match your search</string>
     <string name="no_downloads_yet" formatted="false">No downloads yet</string>
     <string name="ok" formatted="false">OK</string>
     <string name="open" formatted="false">Open</string>

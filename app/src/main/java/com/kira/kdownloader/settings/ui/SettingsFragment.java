@@ -173,10 +173,11 @@ public final class SettingsFragment extends Fragment {
                 v -> vm.setBehavior(b.withMaxSimultaneousDownloads(v)));
 
         group("Files");
-        note("Downloads are saved in Download/KDownloader.");
+        note("Saved in Download/KDownloader");
         action("Clear temporary files", "In use: " + sizeOrNothing(vm.recoverableTempBytes()),
                 R.drawable.ic_delete,
-                () -> confirm("Clear temporary files?", "This removes cached thumbnails and leftovers. Your downloads are not deleted.",
+                () -> confirm("Clear temporary files?",
+                        "This removes cached thumbnails and leftovers. Your downloads are not deleted.", "Clear",
                         () -> AppExecutors.io().execute(() -> {
                             vm.clearTempFiles();
                             AppExecutors.main().execute(() -> { if (isAdded()) render(); });
@@ -243,9 +244,11 @@ public final class SettingsFragment extends Fragment {
         action("Export diagnostics", "App, engine and device details for a bug report", 0,
                 () -> diagnosticsDocument.launch("kdownloader-diagnostics.txt"));
         action("Clear download history", null, R.drawable.ic_delete,
-                () -> confirm("Clear download history?", "Downloaded files are not deleted.", vm::clearHistory));
+                () -> confirm("Clear download history?", "Downloaded files are not deleted.", "Clear",
+                        vm::clearHistory));
         action("Reset all settings", "Restore the default configuration", R.drawable.ic_restart_alt,
-                () -> confirm("Reset all settings?", "Your downloads and history are not deleted.", vm::resetAll));
+                () -> confirm("Reset all settings?", "Your downloads and history are not deleted.", "Reset",
+                        vm::resetAll));
 
         group("About");
         action("App version",
@@ -348,8 +351,8 @@ public final class SettingsFragment extends Fragment {
                 ok ? R.drawable.ic_check_circle : R.drawable.ic_error_outline, action);
     }
 
-    private void confirm(String title, String message, Runnable action) {
-        ConfirmDialogView.show(requireContext(), title, message, action);
+    private void confirm(String title, String message, String confirmLabel, Runnable action) {
+        ConfirmDialogView.show(requireContext(), title, message, confirmLabel, action);
     }
 
     private void launch(Intent intent) {

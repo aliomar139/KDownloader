@@ -178,6 +178,11 @@
         <item name="android:textAppearance">@style/TextAppearance.KDownloader.LabelMedium</item>
         <item name="chipStrokeWidth">1dp</item>
         <item name="chipStrokeColor">?attr/colorOutlineVariant</item>
+        <item name="checkedIconTint">?attr/colorOnSecondaryContainer</item>
+    </style>
+    <style name="Widget.KDownloader.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="thumbTint">@color/switch_thumb</item>
+        <item name="trackDecorationTint">@color/switch_outline</item>
     </style>
     <style name="Widget.KDownloader.BottomNavigation" parent="Widget.Material3.BottomNavigationView">
         <item name="android:background">?attr/colorSurfaceContainerLow</item>
@@ -204,6 +209,17 @@
     <style name="ThemeOverlay.KDownloader.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.KDownloader.ExtraLarge</item>
         <item name="colorSurface">?attr/colorSurfaceContainerHigh</item>
+        <!-- Without this, the red primary color tints the surface brown. -->
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.KDownloader.Button.Dialog</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.KDownloader.Button.Dialog</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.KDownloader.Button.Dialog.Flush</item>
+    </style>
+    <style name="Widget.KDownloader.Button.Dialog" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">?attr/brandAccent</item>
+    </style>
+    <style name="Widget.KDownloader.Button.Dialog.Flush" parent="Widget.Material3.Button.TextButton.Dialog.Flush">
+        <item name="android:textColor">?attr/brandAccent</item>
     </style>
     <style name="ThemeOverlay.KDownloader.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Widget.KDownloader.BottomSheet</item>

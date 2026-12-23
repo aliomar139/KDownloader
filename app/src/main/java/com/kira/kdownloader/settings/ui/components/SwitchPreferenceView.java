@@ -9,6 +9,7 @@ public final class SwitchPreferenceView extends ClickablePreferenceView {
                                 boolean enabled, Consumer<Boolean> change) {
         super(context, title, subtitle, 0, null);
         MaterialSwitch toggle = new MaterialSwitch(context);
+        toggle.setContentDescription(title);
         toggle.setChecked(checked);
         toggle.setEnabled(enabled);
         toggle.setOnCheckedChangeListener((button, value) -> change.accept(value));

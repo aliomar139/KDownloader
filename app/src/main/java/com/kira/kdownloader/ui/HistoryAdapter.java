@@ -1,7 +1,9 @@
 package com.kira.kdownloader.ui;
 
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
+import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,10 +19,8 @@ import com.kira.kdownloader.R;
 import com.kira.kdownloader.data.DownloadEntity;
 import com.kira.kdownloader.data.DownloadStatus;
 
-import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Date;
 import java.util.List;
 
 final class HistoryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
@@ -32,7 +32,6 @@ final class HistoryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     private static final int HEADER = 0;
     private static final int DOWNLOAD = 1;
     private final Listener listener;
-    private final DateFormat dateFormat = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
     private final List<Object> items = new ArrayList<>();
 
     HistoryAdapter(Listener listener) { this.listener = listener; }
@@ -77,7 +76,7 @@ final class HistoryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         DownloadHolder holder = (DownloadHolder) raw;
         holder.title.setText(download.getTitle());
         holder.meta.setText(download.getFormatLabel() + " · "
-                + dateFormat.format(new Date(download.getCreatedAt())));
+                + shortDate(holder.itemView.getContext(), download.getCreatedAt()));
         bindStatus(holder.status, download.getStatus());
         bindThumbnail(holder.thumbnail, download);
         holder.itemView.setOnClickListener(view -> {
@@ -90,6 +89,13 @@ final class HistoryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
             return true;
         });
         holder.actions.setOnClickListener(view -> listener.onDetails(download));
+    }
+
+    /** Only the time for today, which the group title already names, and no year for this year. */
+    private static String shortDate(Context context, long time) {
+        int flags = DateUtils.FORMAT_SHOW_TIME;
+        if (!DateUtils.isToday(time)) flags |= DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH;
+        return DateUtils.formatDateTime(context, time, flags);
     }
 
     @Override public int getItemCount() { return items.size(); }

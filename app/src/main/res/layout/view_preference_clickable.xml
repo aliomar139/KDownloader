@@ -28,14 +28,14 @@
             android:id="@+id/preference_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:maxLines="2"
+            android:maxLines="3"
             android:ellipsize="end"
             android:textAppearance="@style/TextAppearance.KDownloader.TitleMedium" />
         <TextView
             android:id="@+id/preference_subtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:maxLines="2"
+            android:maxLines="4"
             android:ellipsize="end"
             android:textAppearance="@style/TextAppearance.KDownloader.BodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant"
