@@ -11,12 +11,12 @@ def bundledYtDlpSha256 = '3f1b267b4488f3aed3731a9e84a44011ca5569901868532e10ee11
 
 android {
     namespace = 'com.kira.kdownloader'
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = 'com.kira.kdownloader'
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = '1.0'
 
