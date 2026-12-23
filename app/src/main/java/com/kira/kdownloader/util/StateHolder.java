@@ -1,7 +1,5 @@
 package com.kira.kdownloader.util;
 
-import android.os.Looper;
-
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -20,13 +18,13 @@ public final class StateHolder<T> {
         return value;
     }
 
-    public void set(@NonNull T next) {
+    /**
+     * Always posts, even on the main thread. Setting directly there would let an older value that a
+     * worker posted earlier arrive afterwards and replace the newer one.
+     */
+    public synchronized void set(@NonNull T next) {
         value = next;
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            live.setValue(next);
-        } else {
-            live.postValue(next);
-        }
+        live.postValue(next);
     }
 
     public synchronized void update(@NonNull Transform<T> transform) {
