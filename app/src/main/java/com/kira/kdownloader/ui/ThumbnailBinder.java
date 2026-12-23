@@ -49,11 +49,13 @@ public final class ThumbnailBinder {
         Bitmap memory = MediaThumbnails.peek(cacheKey, sizePx);
         if (memory != null) {
             Glide.with(view).clear(view);
-            view.setImageBitmap(memory);
+            showImage(view, memory);
             return;
         }
         // A stale request from the recycled row would otherwise land on this one.
         Glide.with(view).clear(view);
+        // The icon keeps its own size; only pictures fill the frame.
+        view.setScaleType(ImageView.ScaleType.CENTER);
         view.setImageResource(fallback);
 
         Context context = view.getContext().getApplicationContext();
@@ -64,7 +66,7 @@ public final class ThumbnailBinder {
             AppExecutors.main().execute(() -> {
                 if (!matches(view, tag)) return;
                 if (stored != null) {
-                    view.setImageBitmap(stored);
+                    showImage(view, stored);
                 } else if (online) {
                     fetchRemote(view, tag, cacheKey, remoteUrl, fileUri, audio, fallback, sizePx);
                 } else {
@@ -78,6 +80,7 @@ public final class ThumbnailBinder {
                                     @Nullable String fileUri, boolean audio, @DrawableRes int fallback, int sizePx) {
         Context context = view.getContext().getApplicationContext();
         RequestBuilder<Drawable> request = Glide.with(view).load(remoteUrl)
+                .centerCrop()
                 .diskCacheStrategy(DiskCacheStrategy.ALL);
         if (!MotionPreferences.reduce(view.getContext())) {
             request = request.transition(DrawableTransitionOptions.withCrossFade(200));
@@ -95,6 +98,7 @@ public final class ThumbnailBinder {
             @Override public boolean onResourceReady(@NonNull Drawable resource, @NonNull Object model,
                                                      Target<Drawable> target, @NonNull DataSource source,
                                                      boolean first) {
+                view.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 if (resource instanceof BitmapDrawable) {
                     Bitmap bitmap = ((BitmapDrawable) resource).getBitmap();
                     AppExecutors.io().execute(() -> MediaThumbnails.store(context, cacheKey, sizePx, bitmap));
@@ -112,7 +116,7 @@ public final class ThumbnailBinder {
             Bitmap bitmap = MediaThumbnails.load(context, cacheKey, fileUri, audio, sizePx);
             if (bitmap == null) return;
             AppExecutors.main().execute(() -> {
-                if (matches(view, tag)) view.setImageBitmap(bitmap);
+                if (matches(view, tag)) showImage(view, bitmap);
             });
         });
     }
@@ -121,6 +125,11 @@ public final class ThumbnailBinder {
     private static boolean proxyEnabled(Context context) {
         return new SettingsRepository(new SharedPreferencesKeyValueStore(context)).read()
                 .getNetwork().getProxyType() != ProxyType.DISABLED;
+    }
+
+    private static void showImage(ImageView view, Bitmap bitmap) {
+        view.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        view.setImageBitmap(bitmap);
     }
 
     private static boolean matches(ImageView view, Object tag) {

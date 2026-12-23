@@ -68,9 +68,12 @@ public final class DownloadDirectoryScanner {
             for (ScannedMedia media : discovered) {
                 String uri = media.entity.getFileUri();
                 if (existingIds.contains(media.mediaStoreId) || existingUris.contains(uri)) continue;
+                // The media index can still list files that are already gone.
+                boolean audio = "AUDIO".equals(media.entity.getKind());
+                if (uri == null || MediaUris.readable(context, Uri.parse(uri), audio) == null) continue;
                 dao.insert(media.entity);
                 existingIds.add(media.mediaStoreId);
-                if (uri != null) existingUris.add(uri);
+                existingUris.add(uri);
                 inserted++;
             }
             lastScanAtMs = System.currentTimeMillis();

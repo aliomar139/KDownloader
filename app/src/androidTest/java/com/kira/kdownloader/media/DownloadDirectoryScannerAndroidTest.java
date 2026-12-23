@@ -22,6 +22,7 @@ import java.io.OutputStream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assume.assumeTrue;
 
 @RunWith(AndroidJUnit4.class)
@@ -56,6 +57,26 @@ public class DownloadDirectoryScannerAndroidTest {
             assertEquals(0, DownloadDirectoryScanner.syncIntoHistory(context, database.downloadDao(), true));
             assertEquals(imported, findByMediaId(database, insertedMediaId));
             if (firstImportCount < 1) throw new AssertionError("Expected at least one imported row");
+        } finally {
+            if (mediaUri != null) context.getContentResolver().delete(mediaUri, null, null);
+            database.close();
+        }
+    }
+
+    /** The media index can still list a file that was deleted outside Android. */
+    @Test public void mediaStoreRowWithoutAFileIsNotImported() {
+        assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
+        Context context = ApplicationProvider.getApplicationContext();
+        AppDatabase database = Room.inMemoryDatabaseBuilder(context, AppDatabase.class).build();
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, "history-ghost-" + System.currentTimeMillis() + ".mp4");
+        values.put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4");
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/KDownloads");
+        Uri mediaUri = context.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+        try {
+            assertNotNull(mediaUri);
+            DownloadDirectoryScanner.syncIntoHistory(context, database.downloadDao(), true);
+            assertNull(findByMediaId(database, ContentUris.parseId(mediaUri)));
         } finally {
             if (mediaUri != null) context.getContentResolver().delete(mediaUri, null, null);
             database.close();
