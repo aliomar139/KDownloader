@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 
 public final class DownloadOutputSelector {
     private static final Set<String> AUDIO_EXTENSIONS = new HashSet<>(Arrays.asList("aac", "flac", "m4a", "mp3", "ogg", "opus", "wav"));
-    private static final Set<String> VIDEO_EXTENSIONS = new HashSet<>(Arrays.asList("avi", "m4v", "mkv", "mov", "mp4", "webm"));
+    private static final Set<String> VIDEO_EXTENSIONS = new HashSet<>(Arrays.asList("3gp", "avi", "flv", "m4v", "mkv", "mov", "mp4", "mpeg", "mpg", "ogv", "ts", "webm"));
     private static final Set<String> IGNORED_SUFFIXES = new HashSet<>(Arrays.asList("part", "temp", "tmp", "ytdl"));
     private static final Pattern FORMAT_FRAGMENT = Pattern.compile("\\.f\\d+(?=\\.[^.]+$)", Pattern.CASE_INSENSITIVE);
 

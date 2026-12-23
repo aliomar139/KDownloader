@@ -31,7 +31,7 @@ public final class DownloadDirectoryScanner {
     private static final Set<String> DIRECTORY_NAMES = new HashSet<>(Arrays.asList("kdownloader", "kdownloads"));
     private static final List<String> DIRECTORY_QUERY_NAMES = Arrays.asList("KDownloader", "KDownloads");
     private static final Set<String> AUDIO_EXTENSIONS = new HashSet<>(Arrays.asList("aac", "flac", "m4a", "mp3", "ogg", "opus", "wav"));
-    private static final Set<String> VIDEO_EXTENSIONS = new HashSet<>(Arrays.asList("avi", "m4v", "mkv", "mov", "mp4", "webm"));
+    private static final Set<String> VIDEO_EXTENSIONS = new HashSet<>(Arrays.asList("3gp", "avi", "flv", "m4v", "mkv", "mov", "mp4", "mpeg", "mpg", "ogv", "ts", "webm"));
     private static final long MIN_RESCAN_INTERVAL_MS = 30_000L;
     private static final Object SYNC_LOCK = new Object();
     private static volatile long lastScanAtMs;

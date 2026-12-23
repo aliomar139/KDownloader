@@ -44,7 +44,9 @@ public final class MediaMimeTypes {
         types.put("mkv", "video/x-matroska");
         types.put("mov", "video/quicktime");
         types.put("mp4", "video/mp4");
+        types.put("mpeg", "video/mpeg");
         types.put("mpg", "video/mpeg");
+        types.put("ogv", "video/ogg");
         types.put("ts", "video/mp2t");
         types.put("webm", "video/webm");
         BY_EXTENSION = Collections.unmodifiableMap(types);

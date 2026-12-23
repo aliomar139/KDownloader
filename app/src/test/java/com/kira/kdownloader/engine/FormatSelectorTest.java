@@ -129,4 +129,25 @@ public class FormatSelectorTest {
         assertEquals(false, FormatSelector.usesSingleVideoQuality("https://instagram.com.example.test/reel/1"));
         assertEquals(false, FormatSelector.usesSingleVideoQuality("https://facebook.com.example.test/reel/1"));
     }
+
+    @Test public void videosWithoutCodecNamesAreStillVideos() {
+        // What yt-dlp returns for archive.org/details/Sintel: sizes, but no codecs.
+        List<DownloadChoice> choices = FormatSelector.choices(Arrays.asList(
+                withoutCodecs("0", "mp4", 564, 240, 77410288L),
+                withoutCodecs("1", "ogv", 704, 304, 69900656L),
+                withoutCodecs("2", "mp4", 2048, 872, 282690045L)));
+        // The ogv is left out because Android cannot play it.
+        assertEquals(Arrays.asList("1080p", "Audio (mp3)"), labels(choices));
+        assertEquals(Long.valueOf(282690045L), choices.get(0).getApproxBytes());
+    }
+
+    @Test public void audioFilesWithoutCodecNamesAreNotVideos() {
+        List<DownloadChoice> choices = FormatSelector.choices(Arrays.asList(
+                withoutCodecs("0", "mp3", null, null, 5000L), withoutCodecs("1", "flac", null, null, 9000L)));
+        assertEquals(Arrays.asList("Audio (mp3)"), labels(choices));
+    }
+
+    private static FormatInput withoutCodecs(String id, String ext, Integer width, Integer height, Long size) {
+        return new FormatInput(id, ext, width, height, null, null, null, null, size);
+    }
 }

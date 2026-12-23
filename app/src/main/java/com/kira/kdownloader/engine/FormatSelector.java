@@ -1,5 +1,7 @@
 package com.kira.kdownloader.engine;
 
+import androidx.annotation.Nullable;
+
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,6 +18,12 @@ public final class FormatSelector {
     private static final double SIZE_TOLERANCE = 0.05;
     private static final Set<String> SINGLE_QUALITY_HOSTS = new HashSet<>(Arrays.asList(
             "instagram.com", "instagr.am", "tiktok.com", "tiktokv.com", "douyin.com", "facebook.com", "fb.com", "fb.watch"));
+
+    private static final Set<String> VIDEO_EXTENSIONS = new HashSet<>(Arrays.asList(
+            "mp4", "m4v", "webm", "mkv", "mov", "ogv", "avi", "flv", "3gp", "mpg", "mpeg", "ts"));
+
+    /** Android has no player for these, so they are only used when a site has nothing else. */
+    private static final Set<String> UNPLAYABLE_EXTENSIONS = new HashSet<>(Arrays.asList("ogv", "flv"));
 
     public enum Kind { VIDEO, AUDIO }
 
@@ -45,10 +53,36 @@ public final class FormatSelector {
         return result;
     }
 
+    /**
+     * The video that fits a preferred quality: the best one within the limit, or the smallest when
+     * all are above it.
+     *
+     * @param choices ordered from best to smallest
+     */
+    @Nullable public static DownloadChoice preferredVideo(List<DownloadChoice> choices, int maxLines) {
+        DownloadChoice smallest = null;
+        for (DownloadChoice choice : choices) {
+            if (choice.getKind() != Kind.VIDEO) continue;
+            if (linesOf(choice) <= maxLines) return choice;
+            smallest = choice;
+        }
+        return smallest;
+    }
+
+    private static int linesOf(DownloadChoice choice) {
+        String label = choice.getLabel();
+        try {
+            return Integer.parseInt(label.substring(0, Math.max(0, label.length() - 1)));
+        } catch (NumberFormatException unknownSize) {
+            return 0;
+        }
+    }
+
     private static FormatInput bestAtQuality(List<FormatInput> formats, int quality) {
         FormatInput best = null;
         for (FormatInput format : formats) {
-            if (!hasVideo(format) || format.getHeight() == null || standardQuality(format) != quality) continue;
+            if (!hasVideo(format) || format.getHeight() == null || standardQuality(format) != quality
+                    || UNPLAYABLE_EXTENSIONS.contains(format.getExt())) continue;
             if (best == null || format.getHeight() > best.getHeight()) best = format;
         }
         return best;
@@ -144,11 +178,13 @@ public final class FormatSelector {
         return new DownloadChoice("Audio (mp3)", Kind.AUDIO, "bestaudio/best", null, Collections.emptyMap(), approxBytes);
     }
 
+    /** yt-dlp writes "none" when there is no video, and leaves the codec out when it does not know. */
     private static boolean hasVideo(FormatInput format) {
-        return format.getVcodec() != null && !"none".equals(format.getVcodec());
+        if (format.getVcodec() != null) return !"none".equals(format.getVcodec());
+        return format.getHeight() != null || VIDEO_EXTENSIONS.contains(format.getExt());
     }
 
     private static boolean hasAudio(FormatInput format) {
-        return format.getAcodec() != null && !"none".equals(format.getAcodec());
+        return !"none".equals(format.getAcodec());
     }
 }
