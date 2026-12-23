@@ -10,6 +10,8 @@
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/about/versions/nougat)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 
+<img src="docs/demo.gif" alt="Demo: a YouTube link is pasted, 720p is chosen, the download finishes and the saved film plays" width="720">
+
 <img src="docs/screenshots/downloading.png" alt="Home screen with 1080p, 720p and 480p choices for the film Tears of Steel, and an audio download at 19%" width="24%">
 <img src="docs/screenshots/history.png" alt="History tab listing saved films with their thumbnail, status and format" width="24%">
 <img src="docs/screenshots/settings.png" alt="Downloads and quality settings: default video quality, audio format and parallel downloads" width="24%">
@@ -151,7 +153,7 @@ submitting a change. Please report security problems [in private](SECURITY.md). 
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp)
 - [youtubedl-android](https://github.com/JunkFood02/youtubedl-android)
 - [FFmpeg](https://ffmpeg.org)
-- The films in the screenshots are open movies by the [Blender Foundation](https://studio.blender.org/films/),
+- The films in the screenshots and the demo are open movies by the [Blender Foundation](https://studio.blender.org/films/),
   shared under Creative Commons Attribution.
 
 ## License
