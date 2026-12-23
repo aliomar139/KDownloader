@@ -1,25 +1,35 @@
 package com.kira.kdownloader.ui;
 
+import android.Manifest;
 import android.animation.ObjectAnimator;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -38,6 +48,8 @@ import com.kira.kdownloader.engine.DownloadChoice;
 import com.kira.kdownloader.engine.MediaInfo;
 import com.kira.kdownloader.service.DownloadEvents;
 import com.kira.kdownloader.service.DownloadService;
+import com.kira.kdownloader.settings.DownloadSettings;
+import com.kira.kdownloader.settings.ui.SettingsViewModel;
 import com.kira.kdownloader.util.FormattingKt;
 import com.kira.kdownloader.util.MediaOpener;
 import com.kira.kdownloader.util.ThumbnailBinder;
@@ -78,6 +90,10 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
     private BottomSheetDialog downloadsDialog;
     private ActiveDownloadAdapter activeDownloadAdapter;
     private boolean showingResult;
+    private AlertDialog failureDialog;
+    private DownloadSettings downloadSettings = new DownloadSettings();
+    private final ActivityResultLauncher<String> notificationPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), ignored -> { });
 
     public static HomeFragment newInstance(String initialUrl) {
         HomeFragment fragment = new HomeFragment();
@@ -132,13 +148,23 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
             return true;
         });
         view.findViewById(R.id.paste_button).setOnClickListener(ignored -> pasteClipboard());
-        view.findViewById(R.id.clear_button).setOnClickListener(ignored -> urlInput.setText(""));
+        View clear = view.findViewById(R.id.clear_button);
+        clear.setOnClickListener(ignored -> urlInput.setText(""));
+        clear.setVisibility(text(urlInput).isEmpty() ? View.GONE : View.VISIBLE);
+        urlInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {
+                clear.setVisibility(text.length() == 0 ? View.GONE : View.VISIBLE);
+            }
+            @Override public void afterTextChanged(Editable editable) {}
+        });
         view.findViewById(R.id.change_link_button).setOnClickListener(ignored -> {
             viewModel.reset();
             urlInput.requestFocus();
         });
         StateView idlePrompt = view.findViewById(R.id.home_idle_prompt);
-        idlePrompt.setState(R.drawable.ic_link, getString(R.string.ready_when_you_are), null);
+        idlePrompt.setState(R.drawable.ic_link, getString(R.string.ready_when_you_are),
+                getString(R.string.paste_or_share_a_link));
         errorState.setState(R.drawable.ic_error_outline, getString(R.string.something_went_wrong), null);
         errorState.setAction(getString(R.string.try_again), ignored -> fetch());
         activeDownloadsButton.setOnClickListener(ignored -> showActiveDownloads());
@@ -148,6 +174,11 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
         themeToggle.setImageResource(dark ? R.drawable.ic_light_mode : R.drawable.ic_dark_mode);
         themeToggle.setOnClickListener(ignored -> ((MainActivity) requireActivity()).toggleTheme());
 
+        SettingsViewModel settingsModel = ((MainActivity) requireActivity()).getSettingsViewModel();
+        settingsModel.getSettingsLive().observe(getViewLifecycleOwner(), settings -> {
+            downloadSettings = settings.getDownload();
+            if (loadedState != null) renderChoices();
+        });
         viewModel.getState().observe(getViewLifecycleOwner(), this::renderState);
         DownloadEvents.getStates().live().observe(getViewLifecycleOwner(), this::renderDownloads);
         viewModel.warmUp();
@@ -156,16 +187,27 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
     @Override public void onDestroyView() {
         if (shimmer != null) shimmer.cancel();
         if (downloadsDialog != null) downloadsDialog.dismiss();
+        if (failureDialog != null) failureDialog.dismiss();
+        failureDialog = null;
+        shownFailureKey = null;
         root = null;
         super.onDestroyView();
     }
 
     public void setInitialUrl(String url) {
         initialUrl = url == null ? "" : url;
-        if (urlInput != null && !initialUrl.trim().isEmpty()) urlInput.setText(initialUrl);
+        if (urlInput == null || initialUrl.trim().isEmpty()) return;
+        // An earlier result hides the link field, so the new link would go unnoticed.
+        viewModel.reset();
+        urlInput.setText(initialUrl);
+        urlInput.setSelection(initialUrl.length());
     }
 
-    private void fetch() { viewModel.fetch(text(urlInput)); }
+    private void fetch() {
+        InputMethodManager keyboard = requireContext().getSystemService(InputMethodManager.class);
+        keyboard.hideSoftInputFromWindow(urlInput.getWindowToken(), 0);
+        viewModel.fetch(text(urlInput));
+    }
 
     private void renderState(HomeUiState state) {
         if (root == null || state == null) return;
@@ -180,12 +222,13 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
         else if (shimmer != null) shimmer.cancel();
         if (!(state instanceof HomeUiState.Loaded)) loadedState = null;
         if (state instanceof HomeUiState.Error) {
-            errorState.setState(R.drawable.ic_error_outline, getString(R.string.something_went_wrong),
-                    ((HomeUiState.Error) state).getMessage());
+            HomeUiState.Error error = (HomeUiState.Error) state;
+            errorState.setState(R.drawable.ic_error_outline, error.getTitle(), error.getMessage());
         } else if (state instanceof HomeUiState.Loaded) {
             loadedState = (HomeUiState.Loaded) state;
             renderLoaded(loadedState);
         }
+        renderActiveButton(downloadStates);
     }
 
     private void renderLoaded(HomeUiState.Loaded loaded) {
@@ -200,27 +243,36 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
         mediaMeta.setText(android.text.TextUtils.join(" · ", metadata));
         ThumbnailBinder.bind(thumbnail, loaded.getSourceUrl(), "media:" + loaded.getSourceUrl(),
                 info.getThumbnailUrl(), null, false, R.drawable.placeholder_video, 256);
-        formatAdapter.submit(loaded.getSourceUrl(), info.getChoices(), downloadStates);
+        renderChoices();
         renderProgressCard(downloadStates);
+    }
+
+    private void renderChoices() {
+        List<DownloadChoice> choices = new ArrayList<>();
+        for (DownloadChoice choice : loadedState.getInfo().getChoices()) {
+            choices.add(choice.withAudioFormat(downloadSettings.getAudioFormat()));
+        }
+        formatAdapter.submit(loadedState.getSourceUrl(), choices,
+                downloadSettings.getVideoQuality().getMaxLines(), downloadStates);
     }
 
     private void renderDownloads(Map<String, DownloadEvents.State> states) {
         downloadStates = states;
         if (formatAdapter != null) formatAdapter.updateStates(states);
-        List<DownloadEvents.State> active = new ArrayList<>();
+        List<DownloadEvents.State> active = activeOf(states);
         Map.Entry<String, DownloadEvents.State> failure = null, success = null;
         for (Map.Entry<String, DownloadEvents.State> entry : states.entrySet()) {
             DownloadEvents.Phase phase = entry.getValue().getPhase();
-            if (phase == DownloadEvents.Phase.PREPARING || phase == DownloadEvents.Phase.RUNNING) active.add(entry.getValue());
-            else if (phase == DownloadEvents.Phase.FAILED && failure == null) failure = entry;
+            if (phase == DownloadEvents.Phase.FAILED && failure == null) failure = entry;
             else if (phase == DownloadEvents.Phase.COMPLETED && success == null) success = entry;
         }
-        activeDownloadsButton.setVisibility(active.isEmpty() ? View.GONE : View.VISIBLE);
-        activeDownloadsButton.setText(active.size() == 1 ? "1 download in progress · View"
-                : active.size() + " downloads in progress · View");
+        renderActiveButton(states);
         if (activeDownloadAdapter != null) activeDownloadAdapter.submit(active);
         renderProgressCard(states);
         if (active.isEmpty() && downloadsDialog != null) downloadsDialog.dismiss();
+        // Forget handled results once cleared, so the same download can report again.
+        if (failure == null) shownFailureKey = null;
+        if (success == null) handledCompletionKey = null;
         if (failure != null && !failure.getKey().equals(shownFailureKey)) {
             shownFailureKey = failure.getKey();
             showFailure(failure.getKey(), failure.getValue());
@@ -229,6 +281,26 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
             handledCompletionKey = success.getKey();
             showCompletion(success.getKey(), success.getValue());
         }
+    }
+
+    private static List<DownloadEvents.State> activeOf(Map<String, DownloadEvents.State> states) {
+        List<DownloadEvents.State> active = new ArrayList<>();
+        for (DownloadEvents.State state : states.values()) if (state.isActive()) active.add(state);
+        return active;
+    }
+
+    /** Counts the downloads this screen is not already showing below the open link. */
+    private void renderActiveButton(Map<String, DownloadEvents.State> states) {
+        String shownPrefix = loadedState == null ? null : DownloadEvents.keyOf(loadedState.getSourceUrl(), "");
+        int elsewhere = 0;
+        for (Map.Entry<String, DownloadEvents.State> entry : states.entrySet()) {
+            if (!entry.getValue().isActive()) continue;
+            if (shownPrefix == null || !entry.getKey().startsWith(shownPrefix)) elsewhere++;
+        }
+        activeDownloadsButton.setVisibility(elsewhere == 0 ? View.GONE : View.VISIBLE);
+        activeDownloadsButton.setText(getResources().getQuantityString(
+                loadedState == null ? R.plurals.downloads_in_progress : R.plurals.other_downloads_in_progress,
+                elsewhere, elsewhere));
     }
 
     /** The panel under the quality list: what is downloading right now, and a way to stop it. */
@@ -241,8 +313,7 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
         if (sourceUrl != null) {
             String prefix = DownloadEvents.keyOf(sourceUrl, "");
             for (Map.Entry<String, DownloadEvents.State> entry : states.entrySet()) {
-                DownloadEvents.Phase phase = entry.getValue().getPhase();
-                if (phase != DownloadEvents.Phase.PREPARING && phase != DownloadEvents.Phase.RUNNING) continue;
+                if (!entry.getValue().isActive()) continue;
                 if (!entry.getKey().startsWith(prefix)) continue;
                 running++;
                 if (shown == null) {
@@ -251,22 +322,19 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
                 }
             }
         }
-        if (shown == null) {
+        // A phone on its side has no room for it, and the rows show progress too.
+        if (shown == null || getResources().getConfiguration().screenHeightDp < 480) {
             progressCard.setVisibility(View.GONE);
             return;
         }
-        boolean preparing = shown.getPhase() == DownloadEvents.Phase.PREPARING || shown.getPercent() < 0;
-        int percent = Math.max(0, Math.min(100, shown.getPercent()));
+        boolean indeterminate = ProgressText.isIndeterminate(shown);
         progressCard.setVisibility(View.VISIBLE);
-        progressTitle.setText(shownLabel == null || shownLabel.trim().isEmpty()
-                ? shown.getTitle() : "Downloading " + shownLabel);
-        progressPercent.setText(preparing ? "" : percent + "%");
-        progressBar.setIndeterminate(preparing);
-        if (!preparing) progressBar.setProgressCompat(percent, true);
-        String remaining = FormattingKt.formatEta(shown.getEtaSeconds());
-        String eta = preparing ? "Preparing…"
-                : remaining.trim().isEmpty() ? "Downloading…" : remaining + " left";
-        progressDetail.setText(running > 1 ? eta + " · " + (running - 1) + " more in queue" : eta);
+        progressTitle.setText(shownLabel);
+        progressPercent.setText(indeterminate ? "" : shown.getPercent() + "%");
+        FormatAdapter.setIndeterminate(progressBar, indeterminate);
+        if (!indeterminate) progressBar.setProgressCompat(shown.getPercent(), true);
+        String detail = ProgressText.of(shown);
+        progressDetail.setText(running > 1 ? detail + " · " + (running - 1) + " more" : detail);
         String processId = shown.getProcessId();
         progressCancel.setEnabled(processId != null);
         progressCancel.setOnClickListener(ignored -> {
@@ -281,10 +349,24 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
         String key = DownloadEvents.keyOf(url, choice.getLabel());
         String processId = "dl-" + key.hashCode() + '-' + System.currentTimeMillis();
         MediaInfo info = loadedState.getInfo();
-        DownloadEvents.update(key, new DownloadEvents.State(DownloadEvents.Phase.PREPARING, -1,
+        DownloadEvents.update(key, new DownloadEvents.State(DownloadEvents.Phase.QUEUED, -1,
                 info.getTitle(), choice.getKind().name(), null, null, -1L, processId));
         DownloadService.start(requireContext(), url, choice, info.getTitle(), info.getThumbnailUrl(), processId);
-        Snackbar.make(root, R.string.download_started, Snackbar.LENGTH_SHORT).show();
+        aboveNavigation(Snackbar.make(root, R.string.download_started, Snackbar.LENGTH_SHORT)).show();
+        askForNotifications();
+    }
+
+    /** Asked at the first download, when it is clear what the notification is for. */
+    private void askForNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
+    }
+
+    private Snackbar aboveNavigation(Snackbar snackbar) {
+        return snackbar.setAnchorView(requireActivity().findViewById(R.id.bottom_navigation));
     }
 
     @Override public void onCancel(String processId) { DownloadService.cancel(requireContext(), processId); }
@@ -295,9 +377,7 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         activeDownloadAdapter = new ActiveDownloadAdapter(this::onCancel);
         list.setAdapter(activeDownloadAdapter);
-        List<DownloadEvents.State> active = new ArrayList<>();
-        for (DownloadEvents.State state : downloadStates.values()) if (state.getPhase() == DownloadEvents.Phase.PREPARING || state.getPhase() == DownloadEvents.Phase.RUNNING) active.add(state);
-        activeDownloadAdapter.submit(active);
+        activeDownloadAdapter.submit(activeOf(downloadStates));
         downloadsDialog = new BottomSheetDialog(requireContext());
         downloadsDialog.setContentView(content);
         downloadsDialog.setOnDismissListener(ignored -> { downloadsDialog = null; activeDownloadAdapter = null; });
@@ -305,7 +385,7 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
     }
 
     private void showFailure(String key, DownloadEvents.State state) {
-        new MaterialAlertDialogBuilder(requireContext()).setIcon(R.drawable.ic_error_outline)
+        failureDialog = new MaterialAlertDialogBuilder(requireContext()).setIcon(R.drawable.ic_error_outline)
                 .setTitle("Download failed")
                 .setMessage(state.getTitle() + (state.getMessage() == null ? "" : "\n\n" + state.getMessage()))
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> DownloadEvents.clear(key))
@@ -314,6 +394,7 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
 
     private void showCompletion(String key, DownloadEvents.State state) {
         Snackbar snackbar = Snackbar.make(root, "Saved · " + state.getTitle(), Snackbar.LENGTH_LONG);
+        aboveNavigation(snackbar);
         if (state.getFileUri() != null) snackbar.setAction(R.string.open, ignored -> openMedia(state.getFileUri(), state.getKind()));
         snackbar.addCallback(new BaseTransientBottomBar.BaseCallback<Snackbar>() {
             @Override public void onDismissed(Snackbar transientBottomBar, int event) { DownloadEvents.clear(key); }
@@ -337,18 +418,18 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
         ClipData clip = clipboard.getPrimaryClip();
         if (clip == null || clip.getItemCount() == 0) return;
         String value = String.valueOf(clip.getItemAt(0).coerceToText(requireContext()));
-        String link = UrlExtractor.fromText(value);
-        urlInput.setText(link != null && link.regionMatches(true, 0, "http", 0, 4) ? link : value);
+        String link = UrlExtractor.linkFrom(value);
+        urlInput.setText(link.isEmpty() ? value : link);
         urlInput.setSelection(text(urlInput).length());
     }
 
     private void startShimmer() {
         if (shimmer != null) shimmer.cancel();
         if (MotionPreferences.reduce(requireContext())) {
-            root.findViewById(R.id.skeleton_1).setAlpha(0.75f);
+            loadingState.setAlpha(0.75f);
             return;
         }
-        shimmer = ObjectAnimator.ofFloat(root.findViewById(R.id.skeleton_1), View.ALPHA, 0.35f, 0.75f);
+        shimmer = ObjectAnimator.ofFloat(loadingState, View.ALPHA, 0.45f, 0.9f);
         shimmer.setDuration(1100L);
         shimmer.setRepeatMode(ObjectAnimator.REVERSE);
         shimmer.setRepeatCount(ObjectAnimator.INFINITE);

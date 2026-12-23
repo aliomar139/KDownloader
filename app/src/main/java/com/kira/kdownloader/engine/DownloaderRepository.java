@@ -7,13 +7,19 @@ import android.util.Log;
 import androidx.annotation.WorkerThread;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kira.kdownloader.BuildConfig;
 import com.kira.kdownloader.R;
+import com.kira.kdownloader.settings.AudioFormat;
+import com.kira.kdownloader.settings.ProxyAddress;
+import com.kira.kdownloader.settings.SettingsRepository;
 import com.yausername.ffmpeg.FFmpeg;
 import com.yausername.youtubedl_android.YoutubeDL;
 import com.yausername.youtubedl_android.YoutubeDLRequest;
 
 import java.io.File;
+import java.net.URL;
+import java.net.HttpURLConnection;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,8 +32,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.regex.Pattern;
 
 import kotlin.Unit;
@@ -41,12 +49,19 @@ public final class DownloaderRepository implements AutoCloseable {
     private static final String YTDLP_VERSION_NAME_KEY = "dlpVersionName";
     private static final String COOKIE_FILE_NAME = "extractor-cookies.txt";
     private static final long UPDATE_INTERVAL_MS = 24L * 60L * 60L * 1000L;
-    private static final int MAX_UPDATE_ATTEMPTS = 3;
-    private static final long UPDATE_RETRY_DELAY_MS = 750L;
+    private static final int UPDATE_CHECK_TIMEOUT_MS = 10_000;
+    private static final String LATEST_ENGINE_URL =
+            "https://api.github.com/repos/yt-dlp/yt-dlp-nightly-builds/releases/latest";
+    private static final long UPDATE_RETRY_DELAY_MS = 60L * 60L * 1000L;
     private static final int MAX_OUTPUT_TITLE_LENGTH = 120;
 
     private static final ReentrantLock INIT_LOCK = new ReentrantLock();
-    private static final ReentrantLock UPDATE_LOCK = new ReentrantLock();
+    /**
+     * Updating replaces the yt-dlp files on disk, which breaks a process that is reading them.
+     * Running yt-dlp holds the read side, replacing it holds the write side.
+     */
+    private static final ReentrantReadWriteLock ENGINE_FILES = new ReentrantReadWriteLock();
+    private static final long MAX_WAIT_FOR_UPDATE_SECONDS = 60L;
     private static final Pattern SAFE_HEADER_NAME = Pattern.compile("[A-Za-z0-9-]+");
     private static final Pattern INVALID_FILE_NAME_CHARACTERS =
             Pattern.compile("[\\\\/:*?\"<>|\\x00-\\x1F]");
@@ -54,6 +69,7 @@ public final class DownloaderRepository implements AutoCloseable {
     private static volatile boolean initialized;
 
     private final Context appContext;
+    private final SettingsRepository settings;
     private final ExecutorService backgroundExecutor = Executors.newSingleThreadExecutor();
     private final AtomicBoolean updateInFlight = new AtomicBoolean();
 
@@ -64,6 +80,13 @@ public final class DownloaderRepository implements AutoCloseable {
 
     public DownloaderRepository(Context context) {
         appContext = context.getApplicationContext();
+        settings = SettingsRepository.create(appContext);
+    }
+
+    /** The yt-dlp version in use, which is newer than the bundled one after an update. */
+    public static String engineVersion(Context context) {
+        return context.getSharedPreferences(YTDLP_PREFERENCES_NAME, Context.MODE_PRIVATE)
+                .getString(YTDLP_VERSION_KEY, BuildConfig.BUNDLED_YTDLP_VERSION);
     }
 
     @WorkerThread
@@ -100,15 +123,18 @@ public final class DownloaderRepository implements AutoCloseable {
     public MediaInfo fetchInfo(String url) throws EngineException {
         Throwable lastError = null;
         for (int attempt = 0; attempt < 2; attempt++) {
+            YoutubeDLRequest request = baseRequest(url)
+                    .addOption("--quiet")
+                    .addOption("--no-warnings")
+                    .addOption("--no-progress")
+                    .addOption("--dump-json");
             try {
-                YoutubeDLRequest request = baseRequest(url)
-                        .addOption("--quiet")
-                        .addOption("--no-warnings")
-                        .addOption("--no-progress");
-                request.addOption("--dump-json");
                 JsonNode info = YoutubeDL.getInstance().getObjectMapper().readTree(
-                        YoutubeDL.getInstance().execute(request).getOut());
+                        runEngine(request, null, null));
                 return mediaInfoFromJson(info, url);
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                throw new EngineException("Canceled", error);
             } catch (Throwable error) {
                 lastError = error;
                 if (attempt == 0) Log.w(TAG, "Media extraction failed; retrying once", error);
@@ -121,7 +147,7 @@ public final class DownloaderRepository implements AutoCloseable {
     }
 
     public YoutubeDLRequest buildRequest(String url, DownloadChoice choice, File outputDirectory,
-                                         String outputTitle) {
+                                         String outputTitle) throws EngineException {
         String outputPath = new File(
                 outputDirectory, safeOutputTitle(outputTitle) + ".%(ext)s").getAbsolutePath();
         String directUrl = choice.getDirectUrl();
@@ -135,6 +161,7 @@ public final class DownloaderRepository implements AutoCloseable {
                     request.addOption("--add-header", name + ":" + value);
                 }
             }
+            addProxy(request);
             addOutputOptions(request, choice);
             return request;
         }
@@ -148,7 +175,10 @@ public final class DownloaderRepository implements AutoCloseable {
 
     private static void addOutputOptions(YoutubeDLRequest request, DownloadChoice choice) {
         if (choice.getKind() == FormatSelector.Kind.AUDIO) {
-            request.addOption("-x").addOption("--audio-format", "mp3");
+            AudioFormat format = choice.getAudioFormat() == null ? AudioFormat.MP3 : choice.getAudioFormat();
+            // "best" keeps the audio exactly as the site provides it.
+            request.addOption("-x").addOption("--audio-format",
+                    format == AudioFormat.ORIGINAL ? "best" : format.getKey());
         } else {
             request.addOption("--merge-output-format", "mp4");
         }
@@ -158,13 +188,26 @@ public final class DownloaderRepository implements AutoCloseable {
     public void execute(YoutubeDLRequest request, String processId,
                         ProgressListener onProgress) throws EngineException {
         try {
-            YoutubeDL.getInstance().execute(request, processId, (progress, etaSeconds, line) -> {
-                onProgress.onProgress(progress, etaSeconds, line == null ? "" : line);
-                return Unit.INSTANCE;
-            });
+            runEngine(request, processId, onProgress);
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new EngineException("Download stopped", error);
         } catch (Throwable error) {
-            String message = error.getMessage();
-            throw new EngineException(message == null ? "Download failed" : message, error);
+            throw new EngineException(ErrorMessages.clean(error.getMessage(), "Download failed"), error);
+        }
+    }
+
+    private static String runEngine(YoutubeDLRequest request, String processId,
+                                    ProgressListener onProgress) throws Exception {
+        boolean locked = ENGINE_FILES.readLock().tryLock(MAX_WAIT_FOR_UPDATE_SECONDS, TimeUnit.SECONDS);
+        if (!locked) throw new EngineException("The download engine is still updating. Try again in a moment.");
+        try {
+            return YoutubeDL.getInstance().execute(request, processId, (progress, etaSeconds, line) -> {
+                if (onProgress != null) onProgress.onProgress(progress, etaSeconds, line == null ? "" : line);
+                return Unit.INSTANCE;
+            }).getOut();
+        } finally {
+            ENGINE_FILES.readLock().unlock();
         }
     }
 
@@ -172,13 +215,24 @@ public final class DownloaderRepository implements AutoCloseable {
         return YoutubeDL.getInstance().destroyProcessById(processId);
     }
 
-    private YoutubeDLRequest baseRequest(String url) {
+    private void addProxy(YoutubeDLRequest request) throws EngineException {
+        try {
+            String address = ProxyAddress.from(settings.read().getNetwork(), settings.proxyPassword());
+            if (!address.isEmpty()) request.addOption("--proxy", address);
+        } catch (IllegalArgumentException error) {
+            throw new EngineException(error.getMessage(), error);
+        }
+    }
+
+    private YoutubeDLRequest baseRequest(String url) throws EngineException {
         YoutubeDLRequest request = new YoutubeDLRequest(url)
                 .addOption("--no-playlist")
                 .addOption("--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
                 .addOption("--extractor-retries", "3")
                 .addOption("--retries", "3")
                 .addOption("--socket-timeout", "30");
+
+        addProxy(request);
 
         File cookieFile = new File(appContext.getNoBackupFilesDir(), COOKIE_FILE_NAME);
         if (cookieFile.isFile() && cookieFile.length() > 0) {
@@ -268,18 +322,13 @@ public final class DownloaderRepository implements AutoCloseable {
                 YTDLP_PREFERENCES_NAME, Context.MODE_PRIVATE);
         if (!BuildConfig.BUNDLED_YTDLP_VERSION.equals(installedVersion)) return;
 
-        SharedPreferences enginePreferences = appContext.getSharedPreferences(
-                PREFERENCES_NAME, Context.MODE_PRIVATE);
-        if (installedVersion.equals(ytdlpPreferences.getString(YTDLP_VERSION_KEY, null))
-                && enginePreferences.contains(LAST_UPDATE_ATTEMPT)) return;
+        if (installedVersion.equals(ytdlpPreferences.getString(YTDLP_VERSION_KEY, null))) return;
 
         ytdlpPreferences.edit()
                 .putString(YTDLP_VERSION_KEY, BuildConfig.BUNDLED_YTDLP_VERSION)
                 .putString(YTDLP_VERSION_NAME_KEY,
                         "yt-dlp " + BuildConfig.BUNDLED_YTDLP_VERSION)
                 .apply();
-        enginePreferences.edit().putLong(LAST_UPDATE_ATTEMPT,
-                System.currentTimeMillis()).apply();
         Log.i(TAG, "Using bundled yt-dlp " + BuildConfig.BUNDLED_YTDLP_VERSION);
     }
 
@@ -310,9 +359,7 @@ public final class DownloaderRepository implements AutoCloseable {
         if (lower.contains("impersonat") || lower.contains("no impersonate target")) {
             return "The site requested browser impersonation which is restricted. Please try another link.";
         }
-        String message = error.getMessage();
-        return message == null || message.trim().isEmpty()
-                ? "Could not fetch media info" : message;
+        return ErrorMessages.clean(error.getMessage(), "Could not read this link");
     }
 
     static MediaInfo mediaInfoFromJson(JsonNode info, String sourceUrl) throws EngineException {
@@ -386,39 +433,47 @@ public final class DownloaderRepository implements AutoCloseable {
         long now = System.currentTimeMillis();
         if (now - preferences.getLong(LAST_UPDATE_ATTEMPT, 0L) < UPDATE_INTERVAL_MS) return;
 
-        UPDATE_LOCK.lock();
+        // Everything slow or likely to fail happens before the lock, so links do not wait for it.
+        String latest;
         try {
-            long currentTime = System.currentTimeMillis();
-            if (currentTime - preferences.getLong(LAST_UPDATE_ATTEMPT, 0L)
-                    < UPDATE_INTERVAL_MS) return;
+            latest = latestEngineVersion();
+        } catch (IOException | RuntimeException error) {
+            Log.w(TAG, "Could not look for a yt-dlp update", error);
+            retryUpdateLater(preferences);
+            return;
+        }
+        if (latest.equals(engineVersion(appContext))) {
+            preferences.edit().putLong(LAST_UPDATE_ATTEMPT, now).apply();
+            return;
+        }
 
-            Throwable lastError = null;
-            for (int attempt = 0; attempt < MAX_UPDATE_ATTEMPTS; attempt++) {
-                try {
-                    YoutubeDL.getInstance().updateYoutubeDL(
-                            appContext, YoutubeDL.UpdateChannel._NIGHTLY);
-                    preferences.edit().putLong(LAST_UPDATE_ATTEMPT, currentTime).apply();
-                    Log.i(TAG, "yt-dlp is up to date: "
-                            + YoutubeDL.getInstance().versionName(appContext));
-                    return;
-                } catch (Throwable error) {
-                    lastError = error;
-                    if (attempt + 1 < MAX_UPDATE_ATTEMPTS) {
-                        try {
-                            Thread.sleep(UPDATE_RETRY_DELAY_MS * (attempt + 1));
-                        } catch (InterruptedException interrupted) {
-                            Thread.currentThread().interrupt();
-                            return;
-                        }
-                    }
-                }
-            }
-
-            preferences.edit().remove(LAST_UPDATE_ATTEMPT).apply();
-            Log.w(TAG, "Could not update yt-dlp after " + MAX_UPDATE_ATTEMPTS
-                    + " attempts", lastError);
+        // Downloads come first. When one is running, the next screen or download tries again.
+        if (!ENGINE_FILES.writeLock().tryLock()) return;
+        try {
+            YoutubeDL.getInstance().updateYoutubeDL(appContext, YoutubeDL.UpdateChannel._NIGHTLY);
+            preferences.edit().putLong(LAST_UPDATE_ATTEMPT, now).apply();
+            Log.i(TAG, "yt-dlp is up to date: " + engineVersion(appContext));
+        } catch (Throwable error) {
+            Log.w(TAG, "Could not update yt-dlp", error);
+            retryUpdateLater(preferences);
         } finally {
-            UPDATE_LOCK.unlock();
+            ENGINE_FILES.writeLock().unlock();
+        }
+    }
+
+    private static void retryUpdateLater(SharedPreferences preferences) {
+        preferences.edit().putLong(LAST_UPDATE_ATTEMPT,
+                System.currentTimeMillis() - UPDATE_INTERVAL_MS + UPDATE_RETRY_DELAY_MS).apply();
+    }
+
+    private static String latestEngineVersion() throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(LATEST_ENGINE_URL).openConnection();
+        connection.setConnectTimeout(UPDATE_CHECK_TIMEOUT_MS);
+        connection.setReadTimeout(UPDATE_CHECK_TIMEOUT_MS);
+        try (InputStream body = connection.getInputStream()) {
+            return new ObjectMapper().readTree(body).path("tag_name").asText();
+        } finally {
+            connection.disconnect();
         }
     }
 

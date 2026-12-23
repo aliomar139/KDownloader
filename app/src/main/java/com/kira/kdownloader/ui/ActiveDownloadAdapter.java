@@ -12,7 +12,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.kira.kdownloader.R;
 import com.kira.kdownloader.service.DownloadEvents;
-import com.kira.kdownloader.util.FormattingKt;
 
 import java.util.Collections;
 import java.util.List;
@@ -20,14 +19,18 @@ import java.util.List;
 final class ActiveDownloadAdapter extends RecyclerView.Adapter<ActiveDownloadAdapter.Holder> {
     interface CancelListener { void onCancel(String processId); }
 
+    private static final Object PROGRESS = new Object();
+
     private final CancelListener listener;
     private List<DownloadEvents.State> downloads = Collections.emptyList();
 
     ActiveDownloadAdapter(CancelListener listener) { this.listener = listener; }
 
     void submit(List<DownloadEvents.State> downloads) {
+        boolean sameRows = this.downloads.size() == downloads.size();
         this.downloads = downloads;
-        notifyDataSetChanged();
+        if (sameRows) notifyItemRangeChanged(0, downloads.size(), PROGRESS);
+        else notifyDataSetChanged();
     }
 
     @NonNull @Override public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -37,15 +40,12 @@ final class ActiveDownloadAdapter extends RecyclerView.Adapter<ActiveDownloadAda
 
     @Override public void onBindViewHolder(@NonNull Holder holder, int position) {
         DownloadEvents.State state = downloads.get(position);
-        boolean preparing = state.getPhase() == DownloadEvents.Phase.PREPARING
-                || state.getPercent() < 0;
-        holder.title.setText(state.getTitle().trim().isEmpty() ? "Preparing…" : state.getTitle());
-        String eta = FormattingKt.formatEta(state.getEtaSeconds());
-        holder.status.setText(preparing ? "Preparing…" : state.getPercent() + "%"
-                + (eta.isEmpty() ? "" : " · " + eta + " left"));
-        holder.progress.setIndeterminate(preparing);
-        if (!preparing) holder.progress.setProgressCompat(
-                Math.max(0, Math.min(100, state.getPercent())), true);
+        boolean indeterminate = ProgressText.isIndeterminate(state);
+        holder.title.setText(state.getTitle());
+        holder.status.setText(indeterminate ? ProgressText.of(state)
+                : state.getPercent() + "% \u00b7 " + ProgressText.of(state));
+        FormatAdapter.setIndeterminate(holder.progress, indeterminate);
+        if (!indeterminate) holder.progress.setProgressCompat(state.getPercent(), true);
         holder.cancel.setEnabled(state.getProcessId() != null);
         holder.cancel.setOnClickListener(view -> {
             if (state.getProcessId() != null) listener.onCancel(state.getProcessId());

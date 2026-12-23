@@ -32,4 +32,15 @@ public class SettingsMigrationTest {
         SettingsMigration.migrateIfNeeded(store);
         assertEquals(newer, store.getInt(SettingsKeys.VERSION, -1));
     }
+
+    @Test public void versionThreeRemovesSettingsThatNeverWorkedAndKeepsTheRest() {
+        Map<String, String> initial = new HashMap<>();
+        initial.put(SettingsKeys.VERSION, "2");
+        initial.put("subtitles.enabled", "true");
+        initial.put(SettingsKeys.DL_AUDIO_FORMAT, "opus");
+        InMemoryKeyValueStore store = new InMemoryKeyValueStore(initial);
+        SettingsMigration.migrateIfNeeded(store);
+        assertEquals(false, store.contains("subtitles.enabled"));
+        assertEquals("opus", store.getString(SettingsKeys.DL_AUDIO_FORMAT, ""));
+    }
 }

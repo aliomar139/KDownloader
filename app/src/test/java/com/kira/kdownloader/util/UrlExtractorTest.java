@@ -23,4 +23,21 @@ public class UrlExtractorTest {
         assertEquals("https://www.youtube.com/watch?v=abc123",
                 UrlExtractor.fromText("https://www.youtube.com/watch?v=abc123&si=xyz123&feature=shared"));
     }
+
+    @Test public void linkFromAddsHttpsToABareAddress() {
+        assertEquals("https://youtu.be/abc123", UrlExtractor.linkFrom(" youtu.be/abc123 "));
+        assertEquals("https://example.com", UrlExtractor.linkFrom("example.com"));
+    }
+
+    @Test public void linkFromKeepsAFullLink() {
+        assertEquals("http://example.com/v", UrlExtractor.linkFrom("see http://example.com/v"));
+    }
+
+    @Test public void linkFromRejectsTextThatIsNotALink() {
+        assertEquals("", UrlExtractor.linkFrom("hello world"));
+        assertEquals("", UrlExtractor.linkFrom("hello"));
+        assertEquals("", UrlExtractor.linkFrom("--exec=rm"));
+        assertEquals("", UrlExtractor.linkFrom("file:///sdcard/a.mp4"));
+        assertEquals("", UrlExtractor.linkFrom(null));
+    }
 }

@@ -34,7 +34,7 @@ source being publicly accessible.
 ## Use the app
 
 1. Paste a link or share one from another Android app.
-2. Tap **Get formats**, then choose a video quality or **Audio (MP3)**.
+2. Tap **Get formats**, then choose a video quality or **Audio**.
 3. Follow the download in the app or from its notification. Open and share finished files from History, or find them under `Download/KDownloader`.
 
 ## Technology
@@ -87,10 +87,11 @@ For a signed APK or app bundle, use **Build > Generate Signed Bundle / APK** in 
 | Permission | Purpose |
 | --- | --- |
 | `INTERNET` | Fetch metadata and download media |
-| `POST_NOTIFICATIONS` | Show progress and completion notifications on Android 13+ |
+| `POST_NOTIFICATIONS` | Show download progress on Android 13+ |
 | `FOREGROUND_SERVICE` | Keep downloads active when the app is backgrounded |
 | `FOREGROUND_SERVICE_DATA_SYNC` | Declare download work on recent Android versions |
 | `READ_MEDIA_AUDIO`, `READ_MEDIA_VIDEO` | Access completed media on Android 13+ |
+| `ACCESS_NETWORK_STATE` | Keep downloads on Wi-Fi when that setting is on |
 | Legacy storage permissions | Support Android versions before scoped storage |
 
 ## Privacy and responsible use

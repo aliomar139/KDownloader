@@ -1,6 +1,8 @@
 package com.kira.kdownloader.ui;
 
 import android.Manifest;
+import android.content.ContentResolver;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
@@ -19,6 +21,7 @@ import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.GridLayout;
 import android.widget.ImageButton;
+import android.widget.FrameLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -36,6 +39,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.color.MaterialColors;
@@ -71,6 +75,7 @@ public final class HistoryFragment extends Fragment implements HistoryAdapter.Li
     private List<DownloadEntity> all = Collections.emptyList();
     private Filter filter = Filter.ALL;
     private boolean newestFirst = true;
+    private boolean askedForMedia;
 
     @Override public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -155,8 +160,13 @@ public final class HistoryFragment extends Fragment implements HistoryAdapter.Li
                     : downloads.size() + " download" + (downloads.size() == 1 ? "" : "s"));
             applyFilters();
         });
-        requestMediaPermissions();
+        if (!isHidden()) requestMediaPermissions();
         scan(false);
+    }
+
+    @Override public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden) requestMediaPermissions();
     }
 
     @Override public void onResume() {
@@ -207,23 +217,27 @@ public final class HistoryFragment extends Fragment implements HistoryAdapter.Li
     private void confirmDelete(DownloadEntity download) {
         boolean fileAvailable = download.getStatus() == DownloadStatus.COMPLETED
                 && download.getFileUri() != null;
-        CheckBox deleteFile = new CheckBox(requireContext());
+        CheckBox deleteFile = new MaterialCheckBox(requireContext());
         deleteFile.setText("Also delete the file from storage");
+        FrameLayout options = new FrameLayout(requireContext());
+        options.setPadding(dp(16), dp(8), dp(16), 0);
+        options.addView(deleteFile);
         deleteFile.setVisibility(fileAvailable ? View.VISIBLE : View.GONE);
         new MaterialAlertDialogBuilder(requireContext()).setIcon(R.drawable.ic_delete)
                 .setTitle(R.string.delete_download)
                 .setMessage(download.getTitle() + "\n\n" + (fileAvailable
                         ? "This removes the entry from your history."
                         : "No saved file is linked to this entry; only the history record will be removed."))
-                .setView(deleteFile).setNegativeButton(R.string.cancel, null)
+                .setView(options).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.delete, (dialog, which) -> delete(download,
                         fileAvailable && deleteFile.isChecked())).show();
     }
 
     private void delete(DownloadEntity download, boolean deleteFile) {
+        ContentResolver resolver = requireContext().getContentResolver();
         AppExecutors.io().execute(() -> {
             if (deleteFile && download.getFileUri() != null) {
-                try { requireContext().getContentResolver().delete(Uri.parse(download.getFileUri()), null, null); }
+                try { resolver.delete(Uri.parse(download.getFileUri()), null, null); }
                 catch (Throwable ignored) { }
             }
             dao.deleteById(download.getId());
@@ -310,7 +324,10 @@ public final class HistoryFragment extends Fragment implements HistoryAdapter.Li
         parent.addView(button, params);
     }
 
+    /** Lets History list files saved before a reinstall. Asked once, when History is first opened. */
     private void requestMediaPermissions() {
+        if (askedForMedia) return;
+        askedForMedia = true;
         String[] permissions = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 ? new String[]{Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO}
                 : new String[]{Manifest.permission.READ_EXTERNAL_STORAGE};
@@ -321,7 +338,8 @@ public final class HistoryFragment extends Fragment implements HistoryAdapter.Li
     }
 
     private void scan(boolean force) {
-        AppExecutors.io().execute(() -> DownloadDirectoryScanner.syncIntoHistory(requireContext(), dao, force));
+        Context context = requireContext().getApplicationContext();
+        AppExecutors.io().execute(() -> DownloadDirectoryScanner.syncIntoHistory(context, dao, force));
     }
 
     private int dp(int value) {

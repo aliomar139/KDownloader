@@ -79,4 +79,17 @@ public class DownloadDaoTest {
         assertNull(dao.getById(id));
         assertEquals(0, dao.getAllSync().size());
     }
+
+    @Test public void recoveryFailsOnlyDownloadsFromBeforeTheRestart() {
+        long interrupted = dao.insert(new DownloadEntity(0L, "Old", "https://example.com/1", "VIDEO",
+                "720p", null, null, 10L, DownloadStatus.RUNNING));
+        long finished = dao.insert(new DownloadEntity(0L, "Done", "https://example.com/2", "VIDEO",
+                "720p", "content://file/3", null, 10L, DownloadStatus.COMPLETED));
+        long current = dao.insert(new DownloadEntity(0L, "New", "https://example.com/3", "VIDEO",
+                "720p", null, null, 30L, DownloadStatus.RUNNING));
+        dao.failRunningBefore(20L);
+        assertEquals(DownloadStatus.FAILED, dao.getById(interrupted).getStatus());
+        assertEquals(DownloadStatus.COMPLETED, dao.getById(finished).getStatus());
+        assertEquals(DownloadStatus.RUNNING, dao.getById(current).getStatus());
+    }
 }

@@ -13,6 +13,10 @@ public final class SettingsMigration {
         while (version < SettingsKeys.CURRENT_VERSION) {
             if (version == 1) {
                 store.edit(editor -> editor.remove(SettingsKeys.AP_DYNAMIC_COLOR));
+            } else if (version == 2) {
+                store.edit(editor -> {
+                    for (String key : SettingsKeys.REMOVED_IN_VERSION_3) editor.remove(key);
+                });
             }
             version++;
         }

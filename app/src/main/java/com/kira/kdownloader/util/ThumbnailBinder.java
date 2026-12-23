@@ -18,6 +18,9 @@ import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
+import com.kira.kdownloader.settings.ProxyType;
+import com.kira.kdownloader.settings.SettingsRepository;
+import com.kira.kdownloader.settings.store.SharedPreferencesKeyValueStore;
 
 /**
  * Fills an image view with a media thumbnail, fetching each one at most once.
@@ -53,11 +56,13 @@ public final class ThumbnailBinder {
         Context context = view.getContext().getApplicationContext();
         AppExecutors.io().execute(() -> {
             Bitmap stored = MediaThumbnails.cached(context, cacheKey, sizePx);
+            boolean online = stored == null && remoteUrl != null && !remoteUrl.trim().isEmpty()
+                    && !proxyEnabled(context);
             AppExecutors.main().execute(() -> {
                 if (!matches(view, tag)) return;
                 if (stored != null) {
                     view.setImageBitmap(stored);
-                } else if (remoteUrl != null && !remoteUrl.trim().isEmpty()) {
+                } else if (online) {
                     fetchRemote(view, tag, cacheKey, remoteUrl, fileUri, audio, fallback, sizePx);
                 } else {
                     extractLocal(view, tag, cacheKey, fileUri, audio, sizePx);
@@ -107,6 +112,12 @@ public final class ThumbnailBinder {
                 if (matches(view, tag)) view.setImageBitmap(bitmap);
             });
         });
+    }
+
+    /** Glide connects directly, which would reveal the user's address to the site behind the proxy. */
+    private static boolean proxyEnabled(Context context) {
+        return new SettingsRepository(new SharedPreferencesKeyValueStore(context)).read()
+                .getNetwork().getProxyType() != ProxyType.DISABLED;
     }
 
     private static boolean matches(ImageView view, Object tag) {

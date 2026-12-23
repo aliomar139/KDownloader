@@ -104,7 +104,7 @@ final class HistoryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
             backgroundAttr = R.attr.statusSuccessContainer;
             contentAttr = R.attr.colorOnStatusSuccessContainer;
         } else if (status == DownloadStatus.RUNNING) {
-            label = "Running";
+            label = "In progress";
             backgroundAttr = com.google.android.material.R.attr.colorPrimaryContainer;
             contentAttr = com.google.android.material.R.attr.colorOnPrimaryContainer;
         } else {
