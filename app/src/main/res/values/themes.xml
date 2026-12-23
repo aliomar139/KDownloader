@@ -40,6 +40,9 @@
         <item name="colorSurfaceContainer">@color/theme_surface_container</item>
         <item name="colorSurfaceContainerHigh">@color/theme_surface_container_high</item>
         <item name="colorSurfaceContainerHighest">@color/theme_surface_container_highest</item>
+        <item name="colorPrimaryInverse">@color/theme_inverse_primary</item>
+        <item name="colorSurfaceInverse">@color/theme_inverse_surface</item>
+        <item name="colorOnSurfaceInverse">@color/theme_inverse_on_surface</item>
         <item name="colorOutline">@color/theme_outline</item>
         <item name="colorOutlineVariant">@color/theme_outline_variant</item>
         <item name="brandAccent">@color/theme_brand_accent</item>
