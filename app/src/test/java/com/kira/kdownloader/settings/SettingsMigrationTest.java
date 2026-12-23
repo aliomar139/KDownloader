@@ -43,4 +43,13 @@ public class SettingsMigrationTest {
         assertEquals(false, store.contains("subtitles.enabled"));
         assertEquals("opus", store.getString(SettingsKeys.DL_AUDIO_FORMAT, ""));
     }
+
+    @Test public void versionFourAsksForTheProxyPasswordAgain() {
+        Map<String, String> initial = new HashMap<>();
+        initial.put(SettingsKeys.VERSION, "3");
+        initial.put(SettingsKeys.NW_PROXY_PASSWORD_SET, "true");
+        InMemoryKeyValueStore store = new InMemoryKeyValueStore(initial);
+        SettingsMigration.migrateIfNeeded(store);
+        assertEquals(false, store.getBoolean(SettingsKeys.NW_PROXY_PASSWORD_SET, true));
+    }
 }

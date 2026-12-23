@@ -9,7 +9,7 @@ import java.util.Set;
 public final class SettingsKeys {
     private SettingsKeys() {}
 
-    public static final int CURRENT_VERSION = 3;
+    public static final int CURRENT_VERSION = 4;
     public static final String VERSION = "settings.version";
 
     public static final String DL_VIDEO_QUALITY = "download.video_quality";

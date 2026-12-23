@@ -99,8 +99,6 @@ dependencies {
     implementation 'androidx.annotation:annotation:1.8.2'
     implementation 'com.github.bumptech.glide:glide:4.16.0'
 
-    // Settings: Keystore-backed secure storage for proxy credentials.
-    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
     def roomVersion = '2.6.1'
     implementation "androidx.room:room-runtime:${roomVersion}"
     annotationProcessor "androidx.room:room-compiler:${roomVersion}"

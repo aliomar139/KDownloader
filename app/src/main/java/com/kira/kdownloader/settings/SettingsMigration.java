@@ -17,6 +17,9 @@ public final class SettingsMigration {
                 store.edit(editor -> {
                     for (String key : SettingsKeys.REMOVED_IN_VERSION_3) editor.remove(key);
                 });
+            } else if (version == 3) {
+                // The password was encrypted by a library the app no longer contains.
+                store.edit(editor -> editor.putBoolean(SettingsKeys.NW_PROXY_PASSWORD_SET, false));
             }
             version++;
         }

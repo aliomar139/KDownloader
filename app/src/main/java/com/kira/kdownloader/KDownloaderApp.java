@@ -10,11 +10,15 @@ import com.kira.kdownloader.service.InterruptedDownloads;
 import com.kira.kdownloader.util.AppExecutors;
 
 public final class KDownloaderApp extends Application {
+    /** Written by the deprecated androidx.security library and unreadable without it. */
+    private static final String OLD_SECRETS_FILE = "secure_settings";
+
     @Override public void onCreate() {
         super.onCreate();
         clearOldLanguageChoice();
         long startedAt = System.currentTimeMillis();
         AppExecutors.io().execute(() -> {
+            deleteSharedPreferences(OLD_SECRETS_FILE);
             try {
                 InterruptedDownloads.recover(this, startedAt);
             } catch (RuntimeException error) {
