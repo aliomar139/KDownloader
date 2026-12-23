@@ -80,7 +80,8 @@ public final class MediaMimeTypes {
 
     @Nullable
     public static String fromFileName(@Nullable String fileName) {
-        String extension = extension(fileName);
+        if (fileName == null) return null;
+        String extension = MediaExtensions.of(fileName.trim());
         if (extension.isEmpty()) return null;
         String known = BY_EXTENSION.get(extension);
         if (known != null) return known;
@@ -97,13 +98,5 @@ public final class MediaMimeTypes {
         } catch (Throwable ignored) {
         }
         return null;
-    }
-
-    private static String extension(@Nullable String fileName) {
-        if (fileName == null) return "";
-        String name = fileName.trim();
-        int dot = name.lastIndexOf('.');
-        if (dot < 0 || dot == name.length() - 1) return "";
-        return name.substring(dot + 1).toLowerCase(Locale.ROOT);
     }
 }

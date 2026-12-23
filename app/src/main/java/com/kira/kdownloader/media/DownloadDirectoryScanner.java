@@ -24,14 +24,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Predicate;
 
 public final class DownloadDirectoryScanner {
     private static final String TAG = "DownloadDirectoryScanner";
     private static final String NORMALIZED_DOWNLOAD_ROOT = "download";
     private static final Set<String> DIRECTORY_NAMES = new HashSet<>(Arrays.asList("kdownloader", "kdownloads"));
     private static final List<String> DIRECTORY_QUERY_NAMES = Arrays.asList("KDownloader", "KDownloads");
-    private static final Set<String> AUDIO_EXTENSIONS = new HashSet<>(Arrays.asList("aac", "flac", "m4a", "mp3", "ogg", "opus", "wav"));
-    private static final Set<String> VIDEO_EXTENSIONS = new HashSet<>(Arrays.asList("3gp", "avi", "flv", "m4v", "mkv", "mov", "mp4", "mpeg", "mpg", "ogv", "ts", "webm"));
     private static final long MIN_RESCAN_INTERVAL_MS = 30_000L;
     private static final Object SYNC_LOCK = new Object();
     private static volatile long lastScanAtMs;
@@ -104,49 +103,35 @@ public final class DownloadDirectoryScanner {
     }
 
     private static List<ScannedMedia> queryScopedCollection(Context context, Uri collection) {
-        String[] projection = {
-                MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
-                MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.DATE_ADDED,
-                MediaStore.MediaColumns.RELATIVE_PATH};
         String path = MediaStore.MediaColumns.RELATIVE_PATH;
         String selection = MediaStore.MediaColumns.IS_PENDING + " = 0 AND (" + path + " LIKE ? OR " + path + " LIKE ?)";
         String[] args = {
                 Environment.DIRECTORY_DOWNLOADS + "/KDownloader%",
                 Environment.DIRECTORY_DOWNLOADS + "/KDownloads%"};
-        List<ScannedMedia> result = new ArrayList<>();
-        try (Cursor cursor = context.getContentResolver().query(
-                collection, projection, selection, args, MediaStore.MediaColumns.DATE_ADDED + " DESC")) {
-            if (cursor == null) return result;
-            int idColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID);
-            int nameColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME);
-            int mimeColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE);
-            int dateColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED);
-            int pathColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH);
-            while (cursor.moveToNext()) {
-                if (!isSupportedRelativePath(cursor.getString(pathColumn))) continue;
-                long id = cursor.getLong(idColumn);
-                String name = cursor.getString(nameColumn);
-                String mimeType = repairMimeType(context, collection, id, name, cursor.getString(mimeColumn));
-                ScannedMedia media = scannedMedia(collection, id, name, mimeType, cursor.getLong(dateColumn));
-                if (media != null) result.add(media);
-            }
-        }
-        return result;
+        return readRows(context, collection, path, selection, args,
+                DownloadDirectoryScanner::isSupportedRelativePath);
     }
 
     @SuppressWarnings("deprecation")
     private static List<ScannedMedia> scanLegacyStorage(Context context) {
         Uri collection = MediaStore.Files.getContentUri("external");
-        String[] projection = {
-                MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
-                MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.DATE_ADDED,
-                MediaStore.MediaColumns.DATA};
         File downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
         String data = MediaStore.MediaColumns.DATA;
         String selection = data + " LIKE ? OR " + data + " LIKE ?";
         String[] args = {
                 new File(downloads, "KDownloader").getAbsolutePath() + File.separator + "%",
                 new File(downloads, "KDownloads").getAbsolutePath() + File.separator + "%"};
+        return readRows(context, collection, data, selection, args,
+                DownloadDirectoryScanner::isSupportedLegacyPath);
+    }
+
+    /** Newest first. LIKE only narrows the rows down, so {@code isOurs} checks each path exactly. */
+    private static List<ScannedMedia> readRows(Context context, Uri collection, String pathColumnName,
+                                               String selection, String[] args, Predicate<String> isOurs) {
+        String[] projection = {
+                MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
+                MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.DATE_ADDED,
+                pathColumnName};
         List<ScannedMedia> result = new ArrayList<>();
         try (Cursor cursor = context.getContentResolver().query(
                 collection, projection, selection, args, MediaStore.MediaColumns.DATE_ADDED + " DESC")) {
@@ -155,9 +140,9 @@ public final class DownloadDirectoryScanner {
             int nameColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME);
             int mimeColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE);
             int dateColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED);
-            int pathColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATA);
+            int pathColumn = cursor.getColumnIndexOrThrow(pathColumnName);
             while (cursor.moveToNext()) {
-                if (!isSupportedLegacyPath(cursor.getString(pathColumn))) continue;
+                if (!isOurs.test(cursor.getString(pathColumn))) continue;
                 long id = cursor.getLong(idColumn);
                 String name = cursor.getString(nameColumn);
                 String mimeType = repairMimeType(context, collection, id, name, cursor.getString(mimeColumn));
@@ -187,7 +172,8 @@ public final class DownloadDirectoryScanner {
         return corrected;
     }
 
-    private static ScannedMedia scannedMedia(Uri collection, long id, String name, String mimeType, long dateAddedSeconds) {
+    private static ScannedMedia scannedMedia(Uri collection, long id, String name, String mimeType,
+                                             long dateAddedSeconds) {
         if (name == null) return null;
         String kind = kindOf(name, mimeType);
         if (kind == null) return null;
@@ -202,7 +188,8 @@ public final class DownloadDirectoryScanner {
         if (relativePath == null) return false;
         String normalized = trimSlashes(relativePath.replace('\\', '/').toLowerCase(Locale.ROOT));
         String[] segments = normalized.split("/");
-        return segments.length >= 2 && NORMALIZED_DOWNLOAD_ROOT.equals(segments[0]) && DIRECTORY_NAMES.contains(segments[1]);
+        return segments.length >= 2 && NORMALIZED_DOWNLOAD_ROOT.equals(segments[0])
+                && DIRECTORY_NAMES.contains(segments[1]);
     }
 
     static boolean isSupportedLegacyPath(String absolutePath) {
@@ -217,23 +204,22 @@ public final class DownloadDirectoryScanner {
     }
 
     static DownloadEntity entityFrom(String displayName, String mimeType, String fileUri, long createdAt) {
-        String extension = extension(displayName).toLowerCase(Locale.ROOT);
         String kind = kindOf(displayName, mimeType);
         if (kind == null) return null;
 
         int dot = displayName.lastIndexOf('.');
         String title = dot < 0 ? displayName : displayName.substring(0, dot);
         if (title.trim().isEmpty()) title = displayName;
-        String label = extension.toUpperCase(Locale.ROOT);
+        String label = MediaExtensions.of(displayName).toUpperCase(Locale.ROOT);
         if (label.trim().isEmpty()) label = "AUDIO".equals(kind) ? "Audio" : "Video";
         return new DownloadEntity(0L, title, "", kind, label, fileUri, null, createdAt, DownloadStatus.COMPLETED);
     }
 
     /** {@code AUDIO}, {@code VIDEO}, or {@code null} when the file is neither. */
     static String kindOf(String displayName, String mimeType) {
-        String extension = extension(displayName).toLowerCase(Locale.ROOT);
-        if ((mimeType != null && mimeType.startsWith("audio/")) || AUDIO_EXTENSIONS.contains(extension)) return "AUDIO";
-        if ((mimeType != null && mimeType.startsWith("video/")) || VIDEO_EXTENSIONS.contains(extension)) return "VIDEO";
+        String extension = MediaExtensions.of(displayName);
+        if ((mimeType != null && mimeType.startsWith("audio/")) || MediaExtensions.isAudio(extension)) return "AUDIO";
+        if ((mimeType != null && mimeType.startsWith("video/")) || MediaExtensions.isVideo(extension)) return "VIDEO";
         return null;
     }
 
@@ -258,11 +244,6 @@ public final class DownloadDirectoryScanner {
     private static Long mediaStoreIdFrom(String uriString) {
         try { return ContentUris.parseId(Uri.parse(uriString)); }
         catch (Throwable ignored) { return null; }
-    }
-
-    private static String extension(String name) {
-        int dot = name.lastIndexOf('.');
-        return dot < 0 ? "" : name.substring(dot + 1);
     }
 
     private static String trimSlashes(String value) {
