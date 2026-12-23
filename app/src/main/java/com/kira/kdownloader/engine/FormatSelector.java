@@ -11,7 +11,9 @@ import java.util.Set;
 
 public final class FormatSelector {
     public static final String FALLBACK_VIDEO_SELECTOR = "bestvideo*+bestaudio/best";
-    private static final List<Integer> PREFERRED_HEIGHTS = Arrays.asList(1080, 720, 480, 360);
+    private static final int[] STANDARD_QUALITIES = {2160, 1440, 1080, 720, 480, 360};
+    private static final int[] OFFERED_QUALITIES = {1080, 720, 480, 360};
+    private static final double SIZE_TOLERANCE = 0.05;
     private static final Set<String> SINGLE_QUALITY_HOSTS = new HashSet<>(Arrays.asList(
             "instagram.com", "instagr.am", "tiktok.com", "tiktokv.com", "douyin.com", "facebook.com", "fb.com", "fb.watch"));
 
@@ -25,19 +27,51 @@ public final class FormatSelector {
         if (usesSingleVideoQuality(sourceUrl)) {
             return singleQualityChoices(formats);
         }
-        Set<Integer> heights = new HashSet<>();
-        for (FormatInput format : formats) if (hasVideo(format) && format.getHeight() != null) heights.add(format.getHeight());
         Long audioBytes = bestAudioBytes(formats);
         List<DownloadChoice> result = new ArrayList<>();
-        for (Integer height : PREFERRED_HEIGHTS) {
-            if (!heights.contains(height)) continue;
+        for (int quality : OFFERED_QUALITIES) {
+            FormatInput best = bestAtQuality(formats, quality);
+            if (best == null) continue;
+            // Cap by the real height: a widescreen "1080p" stream is only about 800 lines tall.
+            int height = best.getHeight();
             result.add(new DownloadChoice(
-                    height + "p", Kind.VIDEO,
+                    quality + "p", Kind.VIDEO,
                     "bestvideo[height<=" + height + "]+bestaudio/best[height<=" + height + "]",
                     null, Collections.emptyMap(), videoBytes(formats, height, audioBytes)));
         }
+        // Never hide the video just because its size is unusual or unknown.
+        if (result.isEmpty()) return singleQualityChoices(formats);
         result.add(audioChoice(audioBytes));
         return result;
+    }
+
+    private static FormatInput bestAtQuality(List<FormatInput> formats, int quality) {
+        FormatInput best = null;
+        for (FormatInput format : formats) {
+            if (!hasVideo(format) || format.getHeight() == null || standardQuality(format) != quality) continue;
+            if (best == null || format.getHeight() > best.getHeight()) best = format;
+        }
+        return best;
+    }
+
+    /** The "720p" style name people know, or 0 when the video is smaller than any of them. */
+    private static int standardQuality(FormatInput format) {
+        int lines = equivalentLines(format);
+        for (int quality : STANDARD_QUALITIES) {
+            if (lines >= quality * (1 - SIZE_TOLERANCE)) return quality;
+        }
+        return 0;
+    }
+
+    /**
+     * Height of the 16:9 frame this video would fill. Widescreen films are shorter than that frame
+     * and vertical videos are taller, so the height alone does not say how sharp a video is.
+     */
+    private static int equivalentLines(FormatInput format) {
+        if (format.getWidth() == null) return format.getHeight();
+        int shortSide = Math.min(format.getWidth(), format.getHeight());
+        int longSide = Math.max(format.getWidth(), format.getHeight());
+        return Math.max(shortSide, Math.round(longSide * 9f / 16f));
     }
 
     static boolean usesSingleVideoQuality(String sourceUrl) {
@@ -92,7 +126,7 @@ public final class FormatSelector {
             Long estimatedBytes = videoBytes == null ? null
                     : videoBytes + (hasAudio(bestVideo) || audioBytes == null ? 0 : audioBytes);
             choices.add(new DownloadChoice(
-                    height == null ? "Video" : height + "p",
+                    height == null ? "Video" : equivalentLines(bestVideo) + "p",
                     Kind.VIDEO, FALLBACK_VIDEO_SELECTOR, null, Collections.emptyMap(), estimatedBytes));
         }
         choices.add(audioChoice(audioBytes));

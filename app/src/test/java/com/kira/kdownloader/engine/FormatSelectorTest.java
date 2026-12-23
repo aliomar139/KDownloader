@@ -17,7 +17,7 @@ public class FormatSelectorTest {
     }
 
     private FormatInput input(String id, int height, String audio, String url, Map<String, String> headers) {
-        return new FormatInput(id, "mp4", height, "avc1", audio, url, headers, null);
+        return new FormatInput(id, "mp4", null, height, "avc1", audio, url, headers, null);
     }
 
     private List<String> labels(List<DownloadChoice> choices) {
@@ -47,8 +47,36 @@ public class FormatSelectorTest {
         assertEquals("bestvideo[height<=720]+bestaudio/best[height<=720]", FormatSelector.choices(Collections.singletonList(video("a", 720))).get(0).getFormatSelector());
     }
 
-    @Test public void ignoresHeightsOutsideTheCuratedSet() {
-        assertEquals(Collections.singletonList("Audio (mp3)"), labels(FormatSelector.choices(Arrays.asList(video("a", 1440), video("b", 240)))));
+    private FormatInput sized(String id, int width, int height) {
+        return new FormatInput(id, "mp4", width, height, "avc1", "none", null, null, null);
+    }
+
+    @Test public void leavesOutQualitiesAbove1080pWhenThereIsAChoice() {
+        assertEquals(Arrays.asList("1080p", "Audio (mp3)"),
+                labels(FormatSelector.choices(Arrays.asList(video("a", 1440), video("b", 1080), video("c", 240)))));
+    }
+
+    @Test public void widescreenFilmsAreNamedByTheFrameTheyFill() {
+        // The real sizes YouTube serves for Sintel.
+        List<DownloadChoice> choices = FormatSelector.choices(Arrays.asList(
+                sized("a", 256, 128), sized("b", 426, 182), sized("c", 640, 272), sized("d", 854, 364),
+                sized("e", 1280, 546), sized("f", 1920, 818), sized("g", 2048, 872)));
+        assertEquals(Arrays.asList("1080p", "720p", "480p", "360p", "Audio (mp3)"), labels(choices));
+        assertEquals("bestvideo[height<=872]+bestaudio/best[height<=872]", choices.get(0).getFormatSelector());
+        assertEquals("bestvideo[height<=546]+bestaudio/best[height<=546]", choices.get(1).getFormatSelector());
+    }
+
+    @Test public void verticalVideosAreNamedByTheirShortSide() {
+        List<DownloadChoice> choices = FormatSelector.choices(Arrays.asList(sized("a", 1080, 1920), sized("b", 720, 1280)));
+        assertEquals(Arrays.asList("1080p", "720p", "Audio (mp3)"), labels(choices));
+        assertEquals("bestvideo[height<=1280]+bestaudio/best[height<=1280]", choices.get(1).getFormatSelector());
+    }
+
+    @Test public void aVideoOfUnusualOrUnknownSizeIsStillOffered() {
+        assertEquals(Arrays.asList("240p", "Audio (mp3)"), labels(FormatSelector.choices(Collections.singletonList(video("a", 240)))));
+        List<DownloadChoice> unknown = FormatSelector.choices(Collections.singletonList(new FormatInput("a", "mp4", null, "h264", "aac")));
+        assertEquals(Arrays.asList("Video", "Audio (mp3)"), labels(unknown));
+        assertEquals(FormatSelector.FALLBACK_VIDEO_SELECTOR, unknown.get(0).getFormatSelector());
     }
 
     @Test public void instagramExposesOneBestVideoQualityPlusAudio() {

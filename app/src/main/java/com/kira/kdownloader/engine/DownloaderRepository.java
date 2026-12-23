@@ -325,6 +325,7 @@ public final class DownloaderRepository implements AutoCloseable {
             for (JsonNode format : sourceFormats) {
                 long exactSize = positiveLong(format.get("filesize"));
                 long approximateSize = positiveLong(format.get("filesize_approx"));
+                int width = positiveInt(format.get("width"));
                 int height = positiveInt(format.get("height"));
                 Long size = null;
                 if (exactSize > 0) size = exactSize;
@@ -332,6 +333,7 @@ public final class DownloaderRepository implements AutoCloseable {
                 formats.add(new FormatInput(
                         valueOrEmpty(textOrNull(format.get("format_id"))),
                         valueOrEmpty(textOrNull(format.get("ext"))),
+                        width > 0 ? width : null,
                         height > 0 ? height : null,
                         textOrNull(format.get("vcodec")),
                         textOrNull(format.get("acodec")),
