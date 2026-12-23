@@ -9,7 +9,7 @@
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/about/versions/nougat)
 [![Java](https://img.shields.io/badge/Java-17-E76F00?style=flat-square&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/17/)
 [![yt-dlp](https://img.shields.io/badge/engine-yt--dlp-FF0000?style=flat-square)](https://github.com/yt-dlp/yt-dlp)
-[![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 
 <img src="app/src/main/res/drawable-nodpi/kdownloader_banner.png" alt="KDownloader — save it, keep it" width="420">
 
@@ -80,7 +80,7 @@ Gradle verifies the bundled yt-dlp checksum before building. The debug APK is at
 .\gradlew.bat installDebug
 ```
 
-For a signed APK or app bundle, use **Build ? Generate Signed Bundle / APK** in Android Studio with your own signing key.
+For a signed APK or app bundle, use **Build > Generate Signed Bundle / APK** in Android Studio with your own signing key.
 
 ## Permissions
 
@@ -112,4 +112,9 @@ submitting a change.
 
 ## License
 
-KDownloader is available under the [MIT License](LICENSE).
+Copyright (C) 2026 Ali Omar.
+
+KDownloader is free software under the [GNU General Public License v3.0](LICENSE). It bundles
+[youtubedl-android](https://github.com/JunkFood02/youtubedl-android) (GPL-3.0) and an FFmpeg build
+with GPL components, so anyone who distributes the app must also offer its source code under the
+same license. Inter is included under the [SIL Open Font License](app/src/main/assets/fonts/OFL.txt).

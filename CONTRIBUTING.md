@@ -46,5 +46,5 @@ Use `gradlew.bat` on Windows.
 
 ## Legal
 
-By contributing, you agree that your contribution may be distributed under the repository's MIT
-License. Do not submit code or media you do not have permission to redistribute.
+By contributing, you agree that your contribution may be distributed under the repository's
+GPL-3.0 license. Do not submit code or media you do not have permission to redistribute.
