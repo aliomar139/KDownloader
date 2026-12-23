@@ -3,6 +3,7 @@ package com.kira.kdownloader.settings.ui.components;
 import android.content.Context;
 import android.text.InputType;
 import android.view.LayoutInflater;
+import android.view.WindowManager;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -38,7 +39,9 @@ public final class TextEntryPreferenceView extends ClickablePreferenceView {
                     dialog.dismiss();
                 }
             }));
+            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
             dialog.show();
+            input.requestFocus();
         });
         setClickable(enabled);
         setFocusable(enabled);

@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.KDownloader.Base" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="fontFamily">@font/inter</item>
+        <!-- No font here: a theme font overrides the weights set by the text styles. -->
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.KDownloader.Display</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.KDownloader.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.KDownloader.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.KDownloader.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.KDownloader.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.KDownloader.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.KDownloader.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.KDownloader.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.KDownloader.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.KDownloader.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.KDownloader.LabelSmall</item>
         <item name="colorPrimary">@color/theme_primary</item>
         <item name="colorOnPrimary">@color/theme_on_primary</item>
         <item name="colorPrimaryContainer">@color/theme_primary_container</item>
@@ -30,6 +40,9 @@
         <item name="colorSurfaceContainer">@color/theme_surface_container</item>
         <item name="colorSurfaceContainerHigh">@color/theme_surface_container_high</item>
         <item name="colorSurfaceContainerHighest">@color/theme_surface_container_highest</item>
+        <item name="colorPrimaryInverse">@color/theme_inverse_primary</item>
+        <item name="colorSurfaceInverse">@color/theme_inverse_surface</item>
+        <item name="colorOnSurfaceInverse">@color/theme_inverse_on_surface</item>
         <item name="colorOutline">@color/theme_outline</item>
         <item name="colorOutlineVariant">@color/theme_outline_variant</item>
         <item name="brandAccent">@color/theme_brand_accent</item>
@@ -43,6 +56,7 @@
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.KDownloader.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.KDownloader.Large</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.KDownloader.MaterialAlertDialog</item>
+        <item name="materialSwitchStyle">@style/Widget.KDownloader.Switch</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.KDownloader.BottomSheetDialog</item>
         <item name="android:windowBackground">@color/theme_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

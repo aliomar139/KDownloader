@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A site stopped working
+    url: https://github.com/yt-dlp/yt-dlp/issues
+    about: Reading links is done by yt-dlp. If yt-dlp has the same problem, report it there.
+  - name: Security problem
+    url: https://github.com/aliomar139/KDownloader/blob/main/SECURITY.md
+    about: Please report security problems in private.

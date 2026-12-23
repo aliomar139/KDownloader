@@ -6,7 +6,17 @@ import java.util.regex.Pattern;
 public final class UrlExtractor {
     private static final Pattern URL_PATTERN = Pattern.compile("https?://\\S+", Pattern.CASE_INSENSITIVE);
 
+    private static final Pattern BARE_LINK =
+            Pattern.compile("(?:[a-z0-9-]+\\.)+[a-z]{2,}(?::\\d+)?(?:[/?#]\\S*)?", Pattern.CASE_INSENSITIVE);
+
     private UrlExtractor() {}
+
+    /** A link that can be opened, with https added when it was left out, or "" when there is none. */
+    public static String linkFrom(String text) {
+        String value = fromText(text);
+        if (URL_PATTERN.matcher(value).matches()) return value;
+        return BARE_LINK.matcher(value).matches() ? "https://" + value : "";
+    }
 
     public static String fromText(String text) {
         if (text == null) return "";

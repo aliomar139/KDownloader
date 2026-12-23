@@ -35,6 +35,11 @@ public class DownloadOutputSelectorTest {
         assertEquals(mp3, DownloadOutputSelector.select(Arrays.asList(temporaryFolder.getRoot().listFiles()), FormatSelector.Kind.AUDIO));
     }
 
+    @Test public void aFinishedVideoInAnUnusualContainerIsNotThrownAway() throws IOException {
+        File ogv = mediaFile("film.ogv", 100L);
+        assertEquals(ogv, DownloadOutputSelector.select(Arrays.asList(temporaryFolder.getRoot().listFiles()), FormatSelector.Kind.VIDEO));
+    }
+
     private File mediaFile(String name, long modifiedAt) throws IOException {
         File file = temporaryFolder.newFile(name);
         Files.write(file.toPath(), "media".getBytes(StandardCharsets.UTF_8));

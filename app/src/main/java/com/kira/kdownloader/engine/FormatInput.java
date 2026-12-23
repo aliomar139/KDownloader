@@ -6,6 +6,7 @@ import java.util.Map;
 public final class FormatInput {
     private final String formatId;
     private final String ext;
+    private final Integer width;
     private final Integer height;
     private final String vcodec;
     private final String acodec;
@@ -13,10 +14,11 @@ public final class FormatInput {
     private final Map<String, String> httpHeaders;
     private final Long filesize;
 
-    public FormatInput(String formatId, String ext, Integer height, String vcodec, String acodec,
-                       String url, Map<String, String> httpHeaders, Long filesize) {
+    public FormatInput(String formatId, String ext, Integer width, Integer height, String vcodec,
+                       String acodec, String url, Map<String, String> httpHeaders, Long filesize) {
         this.formatId = formatId;
         this.ext = ext;
+        this.width = width;
         this.height = height;
         this.vcodec = vcodec;
         this.acodec = acodec;
@@ -26,11 +28,12 @@ public final class FormatInput {
     }
 
     public FormatInput(String formatId, String ext, Integer height, String vcodec, String acodec) {
-        this(formatId, ext, height, vcodec, acodec, null, Collections.emptyMap(), null);
+        this(formatId, ext, null, height, vcodec, acodec, null, Collections.emptyMap(), null);
     }
 
     public String getFormatId() { return formatId; }
     public String getExt() { return ext; }
+    public Integer getWidth() { return width; }
     public Integer getHeight() { return height; }
     public String getVcodec() { return vcodec; }
     public String getAcodec() { return acodec; }
