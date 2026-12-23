@@ -62,7 +62,7 @@ jobs:
   device-tests:
     name: Device tests (Android ${{ matrix.android }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -88,4 +88,13 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: ./gradlew connectedDebugAndroidTest
+          script: bash .github/device-tests.sh
+      - name: Keep the reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: device-report-android-${{ matrix.android }}
+          path: |
+            device-report
+            app/build/reports/androidTests
+          retention-days: 14
