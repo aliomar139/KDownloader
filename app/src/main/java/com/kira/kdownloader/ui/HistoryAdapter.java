@@ -16,7 +16,6 @@ import com.google.android.material.color.MaterialColors;
 import com.kira.kdownloader.R;
 import com.kira.kdownloader.data.DownloadEntity;
 import com.kira.kdownloader.data.DownloadStatus;
-import com.kira.kdownloader.util.ThumbnailBinder;
 
 import java.text.DateFormat;
 import java.util.ArrayList;

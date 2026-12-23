@@ -2,8 +2,8 @@ package com.kira.kdownloader.util;
 
 import java.util.Locale;
 
-public final class FormattingKt {
-    private FormattingKt() {}
+public final class Formats {
+    private Formats() {}
 
     public static String formatBytes(Long bytes) {
         if (bytes == null || bytes <= 0) return "";

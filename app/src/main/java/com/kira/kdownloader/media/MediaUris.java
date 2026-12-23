@@ -1,4 +1,4 @@
-package com.kira.kdownloader.util;
+package com.kira.kdownloader.media;
 
 import android.content.ContentUris;
 import android.content.Context;

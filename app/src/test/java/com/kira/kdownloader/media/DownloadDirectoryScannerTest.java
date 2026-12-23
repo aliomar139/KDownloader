@@ -1,4 +1,4 @@
-package com.kira.kdownloader.util;
+package com.kira.kdownloader.media;
 
 import com.kira.kdownloader.data.DownloadEntity;
 

@@ -46,13 +46,12 @@ import com.kira.kdownloader.MainActivity;
 import com.kira.kdownloader.R;
 import com.kira.kdownloader.engine.DownloadChoice;
 import com.kira.kdownloader.engine.MediaInfo;
+import com.kira.kdownloader.media.MediaOpener;
 import com.kira.kdownloader.service.DownloadEvents;
 import com.kira.kdownloader.service.DownloadService;
 import com.kira.kdownloader.settings.DownloadSettings;
 import com.kira.kdownloader.settings.ui.SettingsViewModel;
-import com.kira.kdownloader.util.FormattingKt;
-import com.kira.kdownloader.util.MediaOpener;
-import com.kira.kdownloader.util.ThumbnailBinder;
+import com.kira.kdownloader.util.Formats;
 import com.kira.kdownloader.util.MotionPreferences;
 import com.kira.kdownloader.util.UrlExtractor;
 
@@ -238,7 +237,7 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
         String host = Uri.parse(loaded.getSourceUrl()).getHost();
         if (host != null) metadata.add(host.startsWith("www.") ? host.substring(4) : host);
         if (info.getUploader() != null && !info.getUploader().trim().isEmpty()) metadata.add(info.getUploader());
-        String duration = FormattingKt.formatDuration(info.getDurationSeconds());
+        String duration = Formats.formatDuration(info.getDurationSeconds());
         if (!duration.isEmpty()) metadata.add(duration);
         mediaMeta.setText(android.text.TextUtils.join(" · ", metadata));
         ThumbnailBinder.bind(thumbnail, loaded.getSourceUrl(), "media:" + loaded.getSourceUrl(),

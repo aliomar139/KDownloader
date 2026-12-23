@@ -50,9 +50,9 @@ import com.kira.kdownloader.data.AppDatabase;
 import com.kira.kdownloader.data.DownloadDao;
 import com.kira.kdownloader.data.DownloadEntity;
 import com.kira.kdownloader.data.DownloadStatus;
+import com.kira.kdownloader.media.DownloadDirectoryScanner;
+import com.kira.kdownloader.media.MediaOpener;
 import com.kira.kdownloader.util.AppExecutors;
-import com.kira.kdownloader.util.DownloadDirectoryScanner;
-import com.kira.kdownloader.util.MediaOpener;
 
 import java.util.ArrayList;
 import java.util.Collections;

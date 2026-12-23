@@ -17,7 +17,7 @@ import com.kira.kdownloader.R;
 import com.kira.kdownloader.engine.DownloadChoice;
 import com.kira.kdownloader.engine.FormatSelector;
 import com.kira.kdownloader.service.DownloadEvents;
-import com.kira.kdownloader.util.FormattingKt;
+import com.kira.kdownloader.util.Formats;
 
 import java.util.Collections;
 import java.util.List;
@@ -76,7 +76,7 @@ final class FormatAdapter extends RecyclerView.Adapter<FormatAdapter.Holder> {
         holder.badge.setVisibility(preferred ? View.VISIBLE : View.GONE);
         holder.badge.setText(maxLines == Integer.MAX_VALUE ? R.string.best : R.string.default_quality);
         String base = audio ? choice.getAudioFormat().getLabel() + " \u00b7 audio only" : "Video + audio";
-        String size = FormattingKt.formatBytes(choice.getApproxBytes());
+        String size = Formats.formatBytes(choice.getApproxBytes());
         holder.summary.setText(active ? ProgressText.of(state)
                 : size.isEmpty() ? base : base + " \u00b7 ~" + size);
 

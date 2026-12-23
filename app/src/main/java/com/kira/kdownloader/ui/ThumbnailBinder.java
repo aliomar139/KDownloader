@@ -1,4 +1,4 @@
-package com.kira.kdownloader.util;
+package com.kira.kdownloader.ui;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -18,9 +18,12 @@ import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
+import com.kira.kdownloader.media.MediaThumbnails;
 import com.kira.kdownloader.settings.ProxyType;
 import com.kira.kdownloader.settings.SettingsRepository;
 import com.kira.kdownloader.settings.store.SharedPreferencesKeyValueStore;
+import com.kira.kdownloader.util.AppExecutors;
+import com.kira.kdownloader.util.MotionPreferences;
 
 /**
  * Fills an image view with a media thumbnail, fetching each one at most once.

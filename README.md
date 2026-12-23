@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="app/src/main/logo/android-playstore-512x512.png" alt="KDownloader app icon" width="112" height="112">
+<img src="docs/logo/android-playstore-512x512.png" alt="KDownloader app icon" width="112" height="112">
 
 # KDownloader
 
@@ -58,11 +58,14 @@ Supported native ABIs: `armeabi-v7a`, `arm64-v8a`, and `x86_64`.
 app/src/main/java/com/kira/kdownloader/
 ├── data/       Room database, DAO, and history entities
 ├── engine/     yt-dlp setup, extraction, and format selection
+├── media/      Saved files: MediaStore, folder scan, MIME types, and thumbnails
 ├── service/    Foreground download execution and progress events
 ├── settings/   Preferences, secure storage, and settings UI
 ├── ui/         Home, History, adapters, and reusable views
-└── util/       MediaStore, thumbnails, formatting, and URL helpers
+└── util/       Executors, observable state, text formats, and URL extraction
 ```
+
+The app was first written in Kotlin and Compose. [The migration notes](docs/kotlin-to-java-migration.md) describe how it was moved to Java step by step.
 
 ## Build and run on Android
 

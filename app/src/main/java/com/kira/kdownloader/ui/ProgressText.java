@@ -1,7 +1,7 @@
 package com.kira.kdownloader.ui;
 
 import com.kira.kdownloader.service.DownloadEvents;
-import com.kira.kdownloader.util.FormattingKt;
+import com.kira.kdownloader.util.Formats;
 
 /** Words for the state of a download, the same on every screen. */
 final class ProgressText {
@@ -17,7 +17,7 @@ final class ProgressText {
         if (state.getPhase() == DownloadEvents.Phase.QUEUED) return "Waiting for its turn";
         if (state.getPhase() != DownloadEvents.Phase.RUNNING || state.getPercent() < 0) return "Preparing\u2026";
         if (state.getPercent() >= 100) return "Finishing\u2026";
-        String remaining = FormattingKt.formatEta(state.getEtaSeconds());
+        String remaining = Formats.formatEta(state.getEtaSeconds());
         return remaining.isEmpty() ? "Downloading\u2026" : remaining + " left";
     }
 }

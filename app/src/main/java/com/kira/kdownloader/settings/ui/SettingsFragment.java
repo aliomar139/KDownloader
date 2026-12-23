@@ -26,7 +26,7 @@ import com.kira.kdownloader.settings.*;
 import com.kira.kdownloader.settings.platform.SystemStatus;
 import com.kira.kdownloader.settings.ui.components.*;
 import com.kira.kdownloader.util.AppExecutors;
-import com.kira.kdownloader.util.FormattingKt;
+import com.kira.kdownloader.util.Formats;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -246,7 +246,7 @@ public final class SettingsFragment extends Fragment {
 
     private void category(String title, String subtitle, int icon, Route target) { action(title, subtitle, icon, () -> show(target)); }
 
-    private static String sizeOrNothing(long bytes) { return bytes <= 0 ? "nothing" : FormattingKt.formatBytes(bytes); }
+    private static String sizeOrNothing(long bytes) { return bytes <= 0 ? "nothing" : Formats.formatBytes(bytes); }
 
     private static String portError(String value) {
         try {

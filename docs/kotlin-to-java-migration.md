@@ -62,7 +62,7 @@ None yet.
 - `DownloaderRepository` now owns a single-thread executor for opportunistic yt-dlp updates, uses `ReentrantLock` for process-wide initialization/update serialization, and exposes blocking `@WorkerThread` engine operations. `HomeViewModel` dispatches those calls to `Dispatchers.IO` until its UI phase.
 - `DownloadService` now owns its worker executor and shuts it and the repository down in `onDestroy`. Cancellation still delegates to yt-dlp's process-id API.
 
-## Phase 5 â€” Repositories and download service
+## Phase 5 — Repositories and download service
 
 - Converted `SettingsRepository`, the three settings platform managers, `DownloaderRepository`, `DownloadEvents`, and `DownloadService` to Java.
 - Replaced the settings/event Flow boundaries with `LiveData`/`StateHolder`; temporary lifecycle-aware adapters keep the remaining Compose screens behaviorally unchanged until their later phases.
@@ -71,7 +71,7 @@ None yet.
 - Gates: `assembleDebug` and `testDebugUnitTest` passed; 65 JVM tests, zero failures. `verifyBundledYtDlp` also passed through `preBuild`.
 - Connected-device, cancellation-under-load, background-service, and manual download parity gates: skipped because no device or emulator is connected.
 
-## Phase 6 â€” Native shell
+## Phase 6 — Native shell
 
 - Converted `KDownloaderApp` and `MainActivity` to Java. `MainActivity` now extends `AppCompatActivity` and hosts `HomeFragment`, `HistoryFragment`, and `SettingsFragment` with show/hide transactions so each tab keeps its state.
 - Added the native `CoordinatorLayout` shell, `FragmentContainerView`, Material 3 `BottomNavigationView`, three-item menu, and filled/outlined icon selectors. Tab transitions fade unless Reduce animations is enabled.
@@ -81,7 +81,7 @@ None yet.
 - Gates: `assembleDebug` and `testDebugUnitTest` passed; 65 JVM tests, zero failures. `verifyBundledYtDlp` also passed through `preBuild`.
 - Connected-device tab reachability, badge rendering, share-intent, locale, and visual gates: skipped because no device or emulator is connected.
 
-## Phase 7 â€” Native Home
+## Phase 7 — Native Home
 
 - Converted `HomeViewModel` and its sealed UI state to Java. Fetch work now uses a cancellable `Future`, stale-result generation checks, the same 5-minute/20-entry format cache, background engine warm-up, and explicit repository shutdown.
 - Replaced `HomeScreen.kt` and the Home `ComposeView` bridge with a native `HomeFragment`, Material Views layout, `FormatAdapter`, and `ActiveDownloadAdapter`.
@@ -89,16 +89,16 @@ None yet.
 - Preserved live download percent/ETA, active-download sheet and cancellation, notification cancellation through the same process id, failure dialog, completion snackbar with Open action, MediaStore URI launching, and the persisted light/dark toggle.
 - Approved deviation: Compose fades are represented by direct visibility changes in the Home state container; the loading shimmer remains animated and the app-wide Reduce animations behavior is still honored for shell transitions.
 - Gates: `assembleDebug` and `testDebugUnitTest` passed; 65 JVM tests, zero failures. `verifyBundledYtDlp` also passed through `preBuild`.
-- Behavioral checklist items 1â€“12 require a real device/emulator and were skipped because none is connected.
+- Behavioral checklist items 1–12 require a real device/emulator and were skipped because none is connected.
 
-## Phase 8 â€” Native History
+## Phase 8 — Native History
 
 - Replaced `HistoryScreen.kt` and the History `ComposeView` bridge with a native `HistoryFragment`, grouped `RecyclerView`, and `HistoryAdapter`.
 - Preserved newest-first Room observation, Today/Yesterday/Earlier this week/Earlier date buckets, ALL/VIDEO/AUDIO filters, title/URL search, reverse sorting, and empty/no-match states.
 - Preserved media permission requests, throttled directory rescans on entry/resume, remote Glide thumbnails, cached local media thumbnails, audio/video fallbacks, and RUNNING/COMPLETED/FAILED status labels.
 - Preserved row open/long-press actions, detail bottom sheet, open/share/re-download/delete actions, two-way swipe-to-delete confirmation, optional MediaStore file deletion, and history-only Clear all behavior.
 - Gates: `assembleDebug` and `testDebugUnitTest` passed; 65 JVM tests, zero failures. `verifyBundledYtDlp` also passed through `preBuild`.
-- Behavioral checklist items 13â€“19 require a real device/emulator and were skipped because none is connected.
+- Behavioral checklist items 13–19 require a real device/emulator and were skipped because none is connected.
 
 ## Pre-existing issues not fixed here
 
@@ -126,7 +126,7 @@ None yet.
 
 - Final gates passed: clean `assembleDebug`, `testDebugUnitTest` (65/65), `assembleRelease`, `lintDebug` (zero errors), `verifyBundledYtDlp`, and `assembleDebugAndroidTest`.
 - `connectedDebugAndroidTest`, the 31-item behavioral sweep, and upgrade-over-Kotlin-install verification were skipped: final `adb devices -l` returned no connected device or emulator.
-- The Java parity extraction matches `PARITY_BASELINE.txt`: 92 preference keys, 69 option-key occurrences across 19 `SettingOption` enums, 13 service string constants, 3 database identifiers, and 10 yt-dlp CLI flags. The manifest is byte-for-byte unchanged.
+- The Java parity extraction matches [`kotlin-parity-baseline.txt`](kotlin-parity-baseline.txt): 92 preference keys, 69 option-key occurrences across 19 `SettingOption` enums, 13 service string constants, 3 database identifiers, and 10 yt-dlp CLI flags. The manifest is byte-for-byte unchanged.
 - Protected-path diffs against `kotlin-final` are empty for `res/raw`, launcher icons, `app/proguard-rules.pro`, the Gradle wrapper, `LICENSE`, and `AndroidManifest.xml`.
 - Final debug APK: 159,144,851 bytes, 107,515 method references across 11 DEX files. Compared with the Kotlin baseline, that is 12,072,488 bytes (7.05%) smaller and 73,233 method references (40.52%) fewer.
 - Final unsigned release APK: 157,126,732 bytes, 106,498 method references across 2 DEX files.

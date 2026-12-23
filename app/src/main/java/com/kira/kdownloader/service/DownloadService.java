@@ -35,12 +35,12 @@ import com.kira.kdownloader.engine.DownloadOutputSelector;
 import com.kira.kdownloader.engine.DownloaderRepository;
 import com.kira.kdownloader.engine.EngineException;
 import com.kira.kdownloader.engine.FormatSelector;
+import com.kira.kdownloader.media.MediaStoreWriter;
 import com.kira.kdownloader.settings.AudioFormat;
 import com.kira.kdownloader.settings.NetworkType;
 import com.kira.kdownloader.settings.SettingsOptions;
 import com.kira.kdownloader.settings.SettingsRepository;
 import com.kira.kdownloader.settings.platform.WifiPolicy;
-import com.kira.kdownloader.util.MediaStoreWriter;
 
 import java.io.File;
 import java.util.ArrayList;
