@@ -193,7 +193,7 @@ public final class DownloaderRepository implements AutoCloseable {
             Thread.currentThread().interrupt();
             throw new EngineException("Download stopped", error);
         } catch (Throwable error) {
-            throw new EngineException(ErrorMessages.clean(error.getMessage(), "Download failed"), error);
+            throw new EngineException(ErrorMessages.explain(error.getMessage(), "Download failed"), error);
         }
     }
 
@@ -361,7 +361,7 @@ public final class DownloaderRepository implements AutoCloseable {
         if (lower.contains("impersonat") || lower.contains("no impersonate target")) {
             return "The site requested browser impersonation which is restricted. Please try another link.";
         }
-        return ErrorMessages.clean(error.getMessage(), "Could not read this link");
+        return ErrorMessages.explain(error.getMessage(), "Could not read this link");
     }
 
     static MediaInfo mediaInfoFromJson(JsonNode info, String sourceUrl) throws EngineException {
