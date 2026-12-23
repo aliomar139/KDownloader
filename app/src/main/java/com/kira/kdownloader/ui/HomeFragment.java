@@ -394,7 +394,9 @@ public final class HomeFragment extends Fragment implements FormatAdapter.Listen
     private void showCompletion(String key, DownloadEvents.State state) {
         Snackbar snackbar = Snackbar.make(root, "Saved · " + state.getTitle(), Snackbar.LENGTH_LONG);
         aboveNavigation(snackbar);
-        if (state.getFileUri() != null) snackbar.setAction(R.string.open, ignored -> openMedia(state.getFileUri(), state.getKind()));
+        if (state.getFileUri() != null) {
+            snackbar.setAction(R.string.open, ignored -> openMedia(state.getFileUri(), state.getKind()));
+        }
         snackbar.addCallback(new BaseTransientBottomBar.BaseCallback<Snackbar>() {
             @Override public void onDismissed(Snackbar transientBottomBar, int event) { DownloadEvents.clear(key); }
         });

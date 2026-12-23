@@ -17,7 +17,8 @@ public final class FormatSelector {
     private static final int[] OFFERED_QUALITIES = {1080, 720, 480, 360};
     private static final double SIZE_TOLERANCE = 0.05;
     private static final Set<String> SINGLE_QUALITY_HOSTS = new HashSet<>(Arrays.asList(
-            "instagram.com", "instagr.am", "tiktok.com", "tiktokv.com", "douyin.com", "facebook.com", "fb.com", "fb.watch"));
+            "instagram.com", "instagr.am", "tiktok.com", "tiktokv.com", "douyin.com",
+            "facebook.com", "fb.com", "fb.watch"));
 
     private static final Set<String> VIDEO_EXTENSIONS = new HashSet<>(Arrays.asList(
             "mp4", "m4v", "webm", "mkv", "mov", "ogv", "avi", "flv", "3gp", "mpg", "mpeg", "ts"));

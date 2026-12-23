@@ -18,7 +18,9 @@ public final class MediaStoreWriter {
     private MediaStoreWriter() {}
 
     public static Uri publish(Context context, File sourceFile) throws IOException {
-        if (!sourceFile.isFile()) throw new IllegalArgumentException("Output file does not exist: " + sourceFile.getName());
+        if (!sourceFile.isFile()) {
+            throw new IllegalArgumentException("Output file does not exist: " + sourceFile.getName());
+        }
         ContentResolver resolver = context.getContentResolver();
         String mimeType = MediaMimeTypes.forStorage(sourceFile.getName());
         Uri collection = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
@@ -40,7 +42,8 @@ public final class MediaStoreWriter {
         Uri uri = resolver.insert(collection, values);
         if (uri == null) throw new IllegalStateException("MediaStore insert returned null");
         try {
-            try (OutputStream output = resolver.openOutputStream(uri, "w"); InputStream input = new FileInputStream(sourceFile)) {
+            try (OutputStream output = resolver.openOutputStream(uri, "w");
+                 InputStream input = new FileInputStream(sourceFile)) {
                 if (output == null) throw new IllegalArgumentException("Could not open MediaStore output stream");
                 byte[] buffer = new byte[8192];
                 int count;
@@ -51,7 +54,9 @@ public final class MediaStoreWriter {
                 complete.put(MediaStore.MediaColumns.IS_PENDING, 0);
                 resolver.update(uri, complete, null, null);
             }
-            if (!sourceFile.delete()) throw new IllegalStateException("Published file but could not delete temporary output");
+            if (!sourceFile.delete()) {
+                throw new IllegalStateException("Published file but could not delete temporary output");
+            }
             // Keep the audio/video address: the downloads one stops working once the app is
             // reinstalled and MediaStore forgets that this row belonged to us.
             return MediaMimeTypes.isPlayable(mimeType)

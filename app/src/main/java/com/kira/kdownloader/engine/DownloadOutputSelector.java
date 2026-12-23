@@ -29,7 +29,9 @@ public final class DownloadOutputSelector {
     }
 
     private static int compare(File left, File right, String preferred) {
-        int result = Boolean.compare(extension(left.getName()).equalsIgnoreCase(preferred), extension(right.getName()).equalsIgnoreCase(preferred));
+        int result = Boolean.compare(
+                extension(left.getName()).equalsIgnoreCase(preferred),
+                extension(right.getName()).equalsIgnoreCase(preferred));
         if (result != 0) return result;
         result = Long.compare(left.lastModified(), right.lastModified());
         return result != 0 ? result : Long.compare(left.length(), right.length());

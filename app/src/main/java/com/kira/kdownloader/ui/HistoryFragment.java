@@ -208,7 +208,8 @@ public final class HistoryFragment extends Fragment implements HistoryAdapter.Li
     private void confirmClearAll() {
         new MaterialAlertDialogBuilder(requireContext()).setIcon(R.drawable.ic_delete)
                 .setTitle("Clear all history?")
-                .setMessage("This removes every entry from your history. The downloaded files themselves are not deleted.")
+                .setMessage("This removes every entry from your history. "
+                        + "The downloaded files themselves are not deleted.")
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.clear_all, (dialog, which) ->
                         AppExecutors.io().execute(dao::clearAll)).show();
@@ -313,7 +314,8 @@ public final class HistoryFragment extends Fragment implements HistoryAdapter.Li
     }
 
     private void addAction(GridLayout parent, String label, int icon, Runnable action) {
-        MaterialButton button = (MaterialButton) getLayoutInflater().inflate(R.layout.view_detail_action, parent, false);
+        MaterialButton button = (MaterialButton) getLayoutInflater().inflate(
+                R.layout.view_detail_action, parent, false);
         button.setText(label);
         button.setIconResource(icon);
         button.setOnClickListener(ignored -> action.run());

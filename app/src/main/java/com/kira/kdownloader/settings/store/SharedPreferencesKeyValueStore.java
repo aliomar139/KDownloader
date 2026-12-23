@@ -57,11 +57,30 @@ public final class SharedPreferencesKeyValueStore implements KeyValueStore {
     @Override public void edit(EditorAction action) {
         SharedPreferences.Editor editor = preferences.edit();
         action.apply(new KeyValueStore.Editor() {
-            @Override public KeyValueStore.Editor putString(String key, String value) { editor.putString(key, value); return this; }
-            @Override public KeyValueStore.Editor putInt(String key, int value) { editor.putInt(key, value); return this; }
-            @Override public KeyValueStore.Editor putBoolean(String key, boolean value) { editor.putBoolean(key, value); return this; }
-            @Override public KeyValueStore.Editor remove(String key) { editor.remove(key); return this; }
-            @Override public KeyValueStore.Editor clear() { editor.clear(); return this; }
+            @Override public KeyValueStore.Editor putString(String key, String value) {
+                editor.putString(key, value);
+                return this;
+            }
+
+            @Override public KeyValueStore.Editor putInt(String key, int value) {
+                editor.putInt(key, value);
+                return this;
+            }
+
+            @Override public KeyValueStore.Editor putBoolean(String key, boolean value) {
+                editor.putBoolean(key, value);
+                return this;
+            }
+
+            @Override public KeyValueStore.Editor remove(String key) {
+                editor.remove(key);
+                return this;
+            }
+
+            @Override public KeyValueStore.Editor clear() {
+                editor.clear();
+                return this;
+            }
         });
         editor.apply();
     }

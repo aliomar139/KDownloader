@@ -227,7 +227,8 @@ public final class DownloaderRepository implements AutoCloseable {
     private YoutubeDLRequest baseRequest(String url) throws EngineException {
         YoutubeDLRequest request = new YoutubeDLRequest(url)
                 .addOption("--no-playlist")
-                .addOption("--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+                .addOption("--user-agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                        + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
                 .addOption("--extractor-retries", "3")
                 .addOption("--retries", "3")
                 .addOption("--socket-timeout", "30");
@@ -345,7 +346,8 @@ public final class DownloaderRepository implements AutoCloseable {
                     || lower.contains("expecting value") || lower.contains("column 1")
                     || lower.contains("unexpected response from webpage request")
                     || lower.contains("video not available")) {
-                return "TikTok blocked access or this video is private/unavailable. Try copying the link directly from the browser or app.";
+                return "TikTok blocked access or this video is private/unavailable. "
+                        + "Try copying the link directly from the browser or app.";
             }
         }
         if (ExtractorOptions.isFacebookUrl(url) && lower.contains("cannot parse data")) {

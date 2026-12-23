@@ -1,6 +1,8 @@
 package com.kira.kdownloader.settings.ui;
 
+import android.content.Context;
 import android.content.Intent;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -16,9 +18,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.DynamicColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.kira.kdownloader.BuildConfig;
 import com.kira.kdownloader.R;
@@ -29,6 +33,7 @@ import com.kira.kdownloader.util.AppExecutors;
 import com.kira.kdownloader.util.Formats;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
@@ -43,7 +48,7 @@ public final class SettingsFragment extends Fragment {
     private static final int MAX_IMPORT_BYTES = 256 * 1024;
 
     private SettingsViewModel vm;
-    private android.content.Context appContext;
+    private Context appContext;
     private MaterialToolbar toolbar;
     private LinearLayout content;
     private LinearLayout currentGroup;
@@ -69,7 +74,7 @@ public final class SettingsFragment extends Fragment {
     @Override public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         appContext = requireContext().getApplicationContext();
-        vm = new androidx.lifecycle.ViewModelProvider(requireActivity()).get(SettingsViewModel.class);
+        vm = new ViewModelProvider(requireActivity()).get(SettingsViewModel.class);
         if (savedInstanceState != null) {
             try { route = Route.valueOf(savedInstanceState.getString("route", Route.HOME.name())); }
             catch (IllegalArgumentException ignored) { route = Route.HOME; }
@@ -90,7 +95,7 @@ public final class SettingsFragment extends Fragment {
         toolbar = view.findViewById(R.id.settings_toolbar);
         content = view.findViewById(R.id.settings_content);
         if (vm == null) {
-            vm = new androidx.lifecycle.ViewModelProvider(requireActivity()).get(SettingsViewModel.class);
+            vm = new ViewModelProvider(requireActivity()).get(SettingsViewModel.class);
         }
         toolbar.setNavigationOnClickListener(ignored -> show(Route.HOME));
         vm.getSettingsLive().observe(getViewLifecycleOwner(), ignored -> render());
@@ -147,24 +152,30 @@ public final class SettingsFragment extends Fragment {
     }
 
     private void home() {
-        category("Downloads & Quality", "Video quality, audio format and parallel downloads", R.drawable.ic_video_library, Route.DOWNLOADS);
+        category("Downloads & Quality", "Video quality, audio format and parallel downloads",
+                R.drawable.ic_video_library, Route.DOWNLOADS);
         category("Appearance", "Theme, colors, contrast and motion", R.drawable.ic_palette, Route.APPEARANCE);
         category("Network & Connection", "Wi-Fi only and proxy", R.drawable.ic_wifi, Route.NETWORK);
-        category("Advanced & About", "Background status, backup, app and engine info", R.drawable.ic_tune, Route.ADVANCED_ABOUT);
+        category("Advanced & About", "Background status, backup, app and engine info", R.drawable.ic_tune,
+                Route.ADVANCED_ABOUT);
     }
 
     private void downloads(DownloadSettings d, BehaviorSettings b) {
         group("Quality and format");
-        choice("Default video quality", VideoQuality.values(), d.getVideoQuality(), true, v -> vm.setDownload(d.withVideoQuality(v)));
-        choice("Audio format", AudioFormat.values(), d.getAudioFormat(), true, v -> vm.setDownload(d.withAudioFormat(v)));
+        choice("Default video quality", VideoQuality.values(), d.getVideoQuality(), true,
+                v -> vm.setDownload(d.withVideoQuality(v)));
+        choice("Audio format", AudioFormat.values(), d.getAudioFormat(), true,
+                v -> vm.setDownload(d.withAudioFormat(v)));
         note("The default quality is highlighted when you open a link. You can still pick any other.");
 
         group("Queue");
-        slider("Simultaneous downloads", b.getMaxSimultaneousDownloads(), 1, 5, v -> vm.setBehavior(b.withMaxSimultaneousDownloads(v)));
+        slider("Simultaneous downloads", b.getMaxSimultaneousDownloads(), 1, 5,
+                v -> vm.setBehavior(b.withMaxSimultaneousDownloads(v)));
 
         group("Files");
         note("Downloads are saved in Download/KDownloader.");
-        action("Clear temporary files", "In use: " + sizeOrNothing(vm.recoverableTempBytes()), R.drawable.ic_delete,
+        action("Clear temporary files", "In use: " + sizeOrNothing(vm.recoverableTempBytes()),
+                R.drawable.ic_delete,
                 () -> confirm("Clear temporary files?", "This removes cached thumbnails and leftovers. Your downloads are not deleted.",
                         () -> AppExecutors.io().execute(() -> {
                             vm.clearTempFiles();
@@ -175,13 +186,16 @@ public final class SettingsFragment extends Fragment {
     private void appearance(AppearanceSettings a) {
         group("Theme and colors");
         choice("Theme", AppTheme.values(), a.getTheme(), true, v -> vm.setAppearance(a.withTheme(v)));
-        if (com.google.android.material.color.DynamicColors.isDynamicColorAvailable()) {
-            toggle("Dynamic color", "Use colors from your wallpaper", a.getDynamicColor(), true, v -> vm.setAppearance(a.withDynamicColor(v)));
+        if (DynamicColors.isDynamicColorAvailable()) {
+            toggle("Dynamic color", "Use colors from your wallpaper", a.getDynamicColor(), true,
+                    v -> vm.setAppearance(a.withDynamicColor(v)));
         }
 
         group("Accessibility");
-        toggle("High contrast", "Stronger contrast for text and controls", a.getHighContrast(), true, v -> vm.setAppearance(a.withHighContrast(v)));
-        toggle("Reduce animations", "Fewer transitions and motion effects", a.getReduceAnimations(), true, v -> vm.setAppearance(a.withReduceAnimations(v)));
+        toggle("High contrast", "Stronger contrast for text and controls", a.getHighContrast(), true,
+                v -> vm.setAppearance(a.withHighContrast(v)));
+        toggle("Reduce animations", "Fewer transitions and motion effects", a.getReduceAnimations(), true,
+                v -> vm.setAppearance(a.withReduceAnimations(v)));
     }
 
     private void network(NetworkSettings n) {
@@ -191,7 +205,8 @@ public final class SettingsFragment extends Fragment {
                 v -> vm.setNetwork(n.withAllowedNetworks(v ? NetworkType.WIFI_ONLY : NetworkType.ANY)));
 
         group("Proxy");
-        choice("Proxy type", ProxyType.values(), n.getProxyType(), true, v -> vm.setNetwork(n.withProxyType(v)));
+        choice("Proxy type", ProxyType.values(), n.getProxyType(), true,
+                v -> vm.setNetwork(n.withProxyType(v)));
         if (n.getProxyType() == ProxyType.DISABLED) return;
         text("Host", n.getProxyHost(), false, false, v -> vm.setNetwork(n.withProxyHost(v.trim())), true,
                 n.getProxyHost().isEmpty() ? "Not set" : null, "proxy.example.com",
@@ -215,18 +230,26 @@ public final class SettingsFragment extends Fragment {
         group("Background");
         SystemStatus.Snapshot s = vm.getSystemStatus().getValue();
         if (s == null) s = new SystemStatus.Snapshot(false, false);
-        status("Background activity", !s.getBackgroundRestricted(), "Allowed", "Restricted", () -> launch(vm.getSystem().appDetailsSettingsIntent()));
-        status("Battery optimization exemption", s.getIgnoringBatteryOptimizations(), "Granted", "Not granted", () -> launch(vm.getSystem().batteryOptimizationSettingsIntent()));
+        status("Background activity", !s.getBackgroundRestricted(), "Allowed", "Restricted",
+                () -> launch(vm.getSystem().appDetailsSettingsIntent()));
+        status("Battery optimization exemption", s.getIgnoringBatteryOptimizations(), "Granted",
+                "Not granted", () -> launch(vm.getSystem().batteryOptimizationSettingsIntent()));
 
         group("Backup and data");
-        action("Export settings", "Save preferences to a file", 0, () -> settingsDocument.launch("kdownloader-settings.json"));
-        action("Import settings", "Restore preferences from a file", 0, () -> openDocument.launch(new String[]{"application/json", "text/plain"}));
-        action("Export diagnostics", "App, engine and device details for a bug report", 0, () -> diagnosticsDocument.launch("kdownloader-diagnostics.txt"));
-        action("Clear download history", null, R.drawable.ic_delete, () -> confirm("Clear download history?", "Downloaded files are not deleted.", vm::clearHistory));
-        action("Reset all settings", "Restore the default configuration", R.drawable.ic_restart_alt, () -> confirm("Reset all settings?", "Your downloads and history are not deleted.", vm::resetAll));
+        action("Export settings", "Save preferences to a file", 0,
+                () -> settingsDocument.launch("kdownloader-settings.json"));
+        action("Import settings", "Restore preferences from a file", 0,
+                () -> openDocument.launch(new String[]{"application/json", "text/plain"}));
+        action("Export diagnostics", "App, engine and device details for a bug report", 0,
+                () -> diagnosticsDocument.launch("kdownloader-diagnostics.txt"));
+        action("Clear download history", null, R.drawable.ic_delete,
+                () -> confirm("Clear download history?", "Downloaded files are not deleted.", vm::clearHistory));
+        action("Reset all settings", "Restore the default configuration", R.drawable.ic_restart_alt,
+                () -> confirm("Reset all settings?", "Your downloads and history are not deleted.", vm::resetAll));
 
         group("About");
-        action("App version", "KDownloader " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")", 0, null);
+        action("App version",
+                "KDownloader " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")", 0, null);
         action("Download engine", "yt-dlp " + vm.engineVersion(), 0, null);
         action("Open source licenses", "KDownloader is free software under GPL-3.0", 0, this::showLicenses);
     }
@@ -259,24 +282,28 @@ public final class SettingsFragment extends Fragment {
 
     private <T extends Enum<T> & SettingOption> void choice(String title, T[] values, T selected,
                                                               boolean enabled, Consumer<T> change) {
-        addPreference(new SingleChoicePreferenceView<>(requireContext(),title,values,selected,enabled,change));
+        addPreference(new SingleChoicePreferenceView<>(
+                requireContext(), title, values, selected, enabled, change));
     }
 
     private void toggle(String title, String subtitle, boolean checked, boolean enabled, Consumer<Boolean> change) {
-        addPreference(new SwitchPreferenceView(requireContext(),title,subtitle,checked,enabled,change));
+        addPreference(new SwitchPreferenceView(requireContext(), title, subtitle, checked, enabled, change));
     }
 
     private View action(String title, String subtitle, int icon, Runnable click) {
-        ClickablePreferenceView row=new ClickablePreferenceView(requireContext(),title,subtitle,icon,click);addPreference(row);return row;
+        ClickablePreferenceView row = new ClickablePreferenceView(requireContext(), title, subtitle, icon, click);
+        addPreference(row);
+        return row;
     }
 
-    private void text(String title,String value,boolean numeric,boolean password,Consumer<String> change,
-                      boolean enabled,String summary,String placeholder,Function<String,String> validate){
-        addPreference(new TextEntryPreferenceView(requireContext(),title,value,numeric,password,enabled,summary,placeholder,validate,change));
+    private void text(String title, String value, boolean numeric, boolean password, Consumer<String> change,
+                      boolean enabled, String summary, String placeholder, Function<String, String> validate) {
+        addPreference(new TextEntryPreferenceView(requireContext(), title, value, numeric, password,
+                enabled, summary, placeholder, validate, change));
     }
 
-    private void testProxy(String host,int port){
-        Toast.makeText(requireContext(),"Testing…",Toast.LENGTH_SHORT).show();
+    private void testProxy(String host, int port) {
+        Toast.makeText(requireContext(), "Testing…", Toast.LENGTH_SHORT).show();
         AppExecutors.io().execute(() -> {
             String result;
             try (Socket socket = new Socket()) {
@@ -289,15 +316,16 @@ public final class SettingsFragment extends Fragment {
         });
     }
 
-    private void slider(String title,int value,int min,int max,Consumer<Integer> change){
-        addPreference(new IntSliderPreferenceView(requireContext(),title,value,min,max,change));
+    private void slider(String title, int value, int min, int max, Consumer<Integer> change) {
+        addPreference(new IntSliderPreferenceView(requireContext(), title, value, min, max, change));
     }
 
-    private void group(String title){
-        content.addView(new PreferenceGroupTitleView(requireContext(),title));
+    private void group(String title) {
+        content.addView(new PreferenceGroupTitleView(requireContext(), title));
         startGroup();
     }
-    private void note(String text){addPreference(new PreferenceNoteView(requireContext(),text));}
+
+    private void note(String text) { addPreference(new PreferenceNoteView(requireContext(), text)); }
 
     private void startGroup() {
         MaterialCardView card = (MaterialCardView) getLayoutInflater().inflate(
@@ -314,14 +342,29 @@ public final class SettingsFragment extends Fragment {
         currentGroup.addView(preference, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
+
     private void status(String title, boolean ok, String okText, String notOkText, Runnable action) {
         action(title, ok ? okText : notOkText + ". Tap to open settings",
                 ok ? R.drawable.ic_check_circle : R.drawable.ic_error_outline, action);
     }
-    private void confirm(String title,String message,Runnable action){ConfirmDialogView.show(requireContext(),title,message,action);}
-    private void launch(Intent intent){if(intent==null)return;try{startActivity(intent);}catch(Throwable e){Toast.makeText(requireContext(),"No app can handle this action",Toast.LENGTH_SHORT).show();}}
-    private void openUrl(String url){launch(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}
-    private android.graphics.drawable.Drawable getDrawable(int id){return ContextCompat.getDrawable(requireContext(),id);}
+
+    private void confirm(String title, String message, Runnable action) {
+        ConfirmDialogView.show(requireContext(), title, message, action);
+    }
+
+    private void launch(Intent intent) {
+        if (intent == null) return;
+        try {
+            startActivity(intent);
+        } catch (Throwable e) {
+            Toast.makeText(requireContext(), "No app can handle this action", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void openUrl(String url) { launch(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+
+    private Drawable getDrawable(int id) { return ContextCompat.getDrawable(requireContext(), id); }
+
     private String title(Route r) {
         switch (r) {
             case HOME: return "Settings";
@@ -332,9 +375,10 @@ public final class SettingsFragment extends Fragment {
             default: throw new IllegalArgumentException("Unknown settings route: " + r);
         }
     }
+
     private void write(Uri uri, String text) {
         try (OutputStream out = appContext.getContentResolver().openOutputStream(uri)) {
-            if (out == null) throw new java.io.IOException("No output stream");
+            if (out == null) throw new IOException("No output stream");
             out.write(text.getBytes(StandardCharsets.UTF_8));
             toast("Saved");
         } catch (Exception error) {
@@ -344,7 +388,7 @@ public final class SettingsFragment extends Fragment {
 
     private void importSettings(Uri uri) {
         try (InputStream in = appContext.getContentResolver().openInputStream(uri)) {
-            if (in == null) throw new java.io.IOException("No input stream");
+            if (in == null) throw new IOException("No input stream");
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             byte[] buffer = new byte[4096];
             int count;
