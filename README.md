@@ -10,6 +10,10 @@
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/about/versions/nougat)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 
+[![Download the latest APK](https://img.shields.io/badge/Download-latest_APK-E11D2E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/aliomar139/KDownloader/releases/latest)
+
+[Install](#install) · [How it works](#how-it-works) · [Build](#build) · [Privacy](#privacy-and-responsible-use)
+
 <img src="docs/demo.gif" alt="Demo: a YouTube link is pasted, 720p is chosen, the download finishes and the saved film plays" width="720">
 
 <img src="docs/screenshots/downloading.png" alt="Home screen with 1080p, 720p and 480p choices for the film Tears of Steel, and an audio download at 19%" width="24%">
@@ -57,22 +61,9 @@ It needs Android 7.0 or newer. Some countries have extra steps for apps from dev
 - Private, age-restricted or login-only posts do not work, because the app has no sign-in.
 - TikTok, Instagram and Facebook links offer one video quality instead of a list.
 
-## Technology
-
-| Area | Implementation |
-| --- | --- |
-| Language | Java 17 |
-| UI | Android Views, Material 3, AppCompat, Fragments |
-| Media engine | yt-dlp through `youtubedl-android` 0.18.1 |
-| Processing | Bundled FFmpeg |
-| Persistence | Room 2.8.5 |
-| Images | Glide 5.0.10 |
-| Minimum Android | API 24 (Android 7.0) |
-| Target Android | API 36 (Android 16) |
-
-Supported native ABIs: `armeabi-v7a`, `arm64-v8a`, and `x86_64`.
-
 ## How it works
+
+<img src="docs/architecture.svg" alt="Diagram: the Home screen asks the yt-dlp engine for formats and starts a download in one queue, which reports progress, saves the finished file and records its status for the History screen" width="100%">
 
 The parts that took the most thought:
 
@@ -87,6 +78,21 @@ The parts that took the most thought:
   finds the same files through the audio and video collections instead.
 - **Updating the engine safely.** The build stops if the bundled yt-dlp file does not match its
   checksum, and the app never swaps the engine while a download is using it.
+
+## Technology
+
+| Area | Implementation |
+| --- | --- |
+| Language | Java 17 |
+| UI | Android Views, Material 3, AppCompat, Fragments |
+| Media engine | yt-dlp through `youtubedl-android` 0.18.1 |
+| Processing | Bundled FFmpeg |
+| Persistence | Room 2.8.5 |
+| Images | Glide 5.0.10 |
+| Minimum Android | API 24 (Android 7.0) |
+| Target Android | API 36 (Android 16) |
+
+Supported native ABIs: `armeabi-v7a`, `arm64-v8a`, and `x86_64`.
 
 ## Project layout
 
