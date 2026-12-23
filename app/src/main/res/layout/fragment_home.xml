@@ -30,13 +30,13 @@
             </LinearLayout>
             <com.google.android.material.button.MaterialButton android:id="@+id/fetch_button"
                 style="@style/Widget.KDownloader.Button.Primary.Home" android:layout_width="match_parent"
-                android:layout_height="52dp" android:layout_marginTop="12dp" android:text="@string/get_formats" app:icon="@drawable/ic_search" />
+                android:layout_height="52dp" android:layout_marginTop="12dp" android:text="@string/get_formats" app:icon="@drawable/ic_search" app:iconGravity="textStart" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
     <com.google.android.material.button.MaterialButton android:id="@+id/active_downloads_button"
         style="@style/Widget.KDownloader.Button.Tonal" android:layout_width="match_parent" android:layout_height="48dp"
-        android:layout_marginTop="12dp" android:visibility="gone" app:icon="@drawable/ic_download" />
+        android:layout_marginTop="12dp" android:visibility="gone" app:icon="@drawable/ic_download" app:iconGravity="textStart" />
 
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="12dp" android:layout_weight="1">
         <ScrollView android:id="@+id/idle_state" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
@@ -46,11 +46,11 @@
         </ScrollView>
         <LinearLayout android:id="@+id/loading_state" android:layout_width="match_parent" android:layout_height="match_parent"
             android:orientation="vertical" android:visibility="gone">
-            <View android:id="@+id/skeleton_1" android:layout_width="match_parent" android:layout_height="96dp" android:background="?attr/colorSurfaceContainerHighest" />
-            <View android:id="@+id/skeleton_2" android:layout_width="match_parent" android:layout_height="24dp" android:layout_marginTop="16dp" android:background="?attr/colorSurfaceContainerHighest" />
-            <View android:id="@+id/skeleton_3" android:layout_width="match_parent" android:layout_height="64dp" android:layout_marginTop="12dp" android:background="?attr/colorSurfaceContainerHighest" />
+            <View android:id="@+id/skeleton_1" android:layout_width="match_parent" android:layout_height="96dp" android:background="@drawable/bg_skeleton" />
+            <View android:id="@+id/skeleton_2" android:layout_width="match_parent" android:layout_height="24dp" android:layout_marginTop="16dp" android:background="@drawable/bg_skeleton" />
+            <View android:id="@+id/skeleton_3" android:layout_width="match_parent" android:layout_height="64dp" android:layout_marginTop="12dp" android:background="@drawable/bg_skeleton" />
         </LinearLayout>
-        <com.kira.kdownloader.ui.StateView android:id="@+id/error_state" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" />
+        <com.kira.kdownloader.ui.StateView android:id="@+id/error_state" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" />
         <LinearLayout android:id="@+id/result_state" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:visibility="gone">
             <com.google.android.material.card.MaterialCardView style="@style/Widget.KDownloader.Card"
                 android:layout_width="match_parent" android:layout_height="wrap_content">
