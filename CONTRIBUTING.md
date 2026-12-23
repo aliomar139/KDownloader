@@ -26,6 +26,29 @@ Before submitting a pull request, run:
 
 Use `gradlew.bat` on Windows.
 
+## Where things are
+
+Code lives in `app/src/main/java/com/kira/kdownloader/`; the README lists what each package holds.
+A download passes through them in this order:
+
+1. `ui/HomeFragment` takes the link, and `ui/HomeViewModel` asks `engine/DownloaderRepository` for
+   the available formats. `engine/FormatSelector` turns them into the choices on screen.
+2. `service/DownloadService` queues the choice, runs yt-dlp through `engine/`, and reports progress
+   through `service/DownloadEvents`, which the screens observe.
+3. `media/MediaStoreWriter` publishes the finished file, and `data/` records it for the History tab.
+
+| When you change | Also check |
+| --- | --- |
+| A table column in `data/` | Raise the version in `AppDatabase`, add a migration, and run `DownloadDaoTest` |
+| A setting | Its key in `SettingsKeys`, reading and writing in `SettingsRepository`, its row in `SettingsFragment`. A renamed or removed key needs a step in `SettingsMigration` |
+| Which file types are supported | Both `MediaExtensions` and `MediaMimeTypes` |
+| The bundled yt-dlp file | Its version and checksum in `app/build.gradle` |
+| Colors | Both `values/colors.xml` and `values-night/colors.xml` |
+
+Unit tests are in `app/src/test` and need no device. Tests in `app/src/androidTest` need one; run them
+with `./gradlew connectedDebugAndroidTest`. That command uninstalls the app from the device
+afterwards, including its history and settings.
+
 ## Pull requests
 
 - Create a focused branch from `main`.
