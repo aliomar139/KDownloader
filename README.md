@@ -117,6 +117,9 @@ parts if you have accepted the SDK licenses.
 The APK is then at `app/build/outputs/apk/debug/app-debug.apk`. To put it on a connected phone with
 USB debugging turned on, run the `installDebug` task the same way. No signing key is needed.
 
+For a release, copy `keystore.properties.example` to `keystore.properties`, fill in your own key and run
+`assembleRelease -PsplitApks`. That makes one smaller APK for each processor type.
+
 ## Permissions
 
 | Permission | Purpose |

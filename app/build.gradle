@@ -9,6 +9,15 @@ plugins {
 def bundledYtDlpVersion = '2026.08.30.232658'
 def bundledYtDlpSha256 = '3f1b267b4488f3aed3731a9e84a44011ca5569901868532e10ee11fd07d69707'
 
+// Release signing. Without this file the release APK is built unsigned; see keystore.properties.example.
+def signingFile = rootProject.file('keystore.properties')
+def signing = new Properties()
+if (signingFile.isFile()) signingFile.withInputStream { signing.load(it) }
+
+// -PsplitApks builds one smaller APK per processor type instead of a single large one.
+def splitApks = project.hasProperty('splitApks')
+def supportedAbis = ['armeabi-v7a', 'arm64-v8a', 'x86_64']
+
 android {
     namespace = 'com.kira.kdownloader'
     compileSdk = 37
@@ -18,20 +27,43 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = 1
-        versionName = '1.0'
+        versionName = '1.0.0'
 
         buildConfigField 'String', 'BUNDLED_YTDLP_VERSION', "\"${bundledYtDlpVersion}\""
 
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
 
-        ndk {
-            abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86_64'
+        if (!splitApks) {
+            ndk {
+                abiFilters(*supportedAbis)
+            }
+        }
+    }
+
+    splits {
+        abi {
+            enable = splitApks
+            reset()
+            include(*supportedAbis)
+            universalApk = false
+        }
+    }
+
+    signingConfigs {
+        if (signingFile.isFile()) {
+            release {
+                storeFile = file(signing.getProperty('storeFile'))
+                storePassword = signing.getProperty('storePassword')
+                keyAlias = signing.getProperty('keyAlias')
+                keyPassword = signing.getProperty('keyPassword')
+            }
         }
     }
 
     buildTypes {
         release {
             minifyEnabled = false
+            if (signingFile.isFile()) signingConfig = signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
