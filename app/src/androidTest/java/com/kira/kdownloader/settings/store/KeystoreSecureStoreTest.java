@@ -30,7 +30,11 @@ public class KeystoreSecureStoreTest {
         store = new KeystoreSecureStore(context, FILE);
     }
 
-    @After public void tearDown() { context.deleteSharedPreferences(FILE); }
+    @After public void tearDown() {
+        // Waits for pending writes, which would otherwise bring the file back.
+        raw.edit().clear().commit();
+        context.deleteSharedPreferences(FILE);
+    }
 
     @Test public void readsBackWhatItStored() {
         store.put("password", "p\u00e4ss w\u00f6rd \u2713");
