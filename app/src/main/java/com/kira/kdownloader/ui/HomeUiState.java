@@ -29,10 +29,15 @@ public abstract class HomeUiState {
     }
 
     public static final class Error extends HomeUiState {
+        private final String title;
         private final String message;
 
-        public Error(String message) { this.message = message; }
+        public Error(String title, String message) {
+            this.title = title;
+            this.message = message;
+        }
 
+        public String getTitle() { return title; }
         public String getMessage() { return message; }
     }
 }

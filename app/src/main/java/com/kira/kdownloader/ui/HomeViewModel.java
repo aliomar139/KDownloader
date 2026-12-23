@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.kira.kdownloader.R;
 import com.kira.kdownloader.engine.DownloaderRepository;
 import com.kira.kdownloader.engine.MediaInfo;
 import com.kira.kdownloader.util.AppExecutors;
@@ -51,9 +52,11 @@ public final class HomeViewModel extends AndroidViewModel {
     }
 
     public synchronized void fetch(String text) {
-        String url = UrlExtractor.fromText(text);
+        String url = UrlExtractor.linkFrom(text);
         if (url.isEmpty()) {
-            state.setValue(new HomeUiState.Error("Enter a media URL first"));
+            cancelFetch();
+            state.setValue(new HomeUiState.Error(string(R.string.check_the_link),
+                    string(R.string.link_needs_a_web_address)));
             return;
         }
 
@@ -77,9 +80,9 @@ public final class HomeViewModel extends AndroidViewModel {
             } catch (Throwable error) {
                 if (generation != fetchGeneration.get() || Thread.currentThread().isInterrupted()) return;
                 String message = error.getMessage();
-                state.postValue(new HomeUiState.Error(
+                state.postValue(new HomeUiState.Error(string(R.string.could_not_read_this_link),
                         message == null || message.trim().isEmpty()
-                                ? "Failed to fetch media info" : message));
+                                ? string(R.string.try_again_later) : message));
             }
         });
     }
@@ -108,6 +111,8 @@ public final class HomeViewModel extends AndroidViewModel {
             infoCache.remove(first);
         }
     }
+
+    private String string(int id) { return getApplication().getString(id); }
 
     @Override protected void onCleared() {
         cancelFetch();

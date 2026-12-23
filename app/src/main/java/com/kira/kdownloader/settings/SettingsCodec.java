@@ -88,14 +88,20 @@ public final class SettingsCodec {
         }
 
         private String literal(String token, String value) {
-            if (index + token.length() > source.length() || !source.regionMatches(index, token, 0, token.length())) return null;
+            if (index + token.length() > source.length()
+                    || !source.regionMatches(index, token, 0, token.length())) {
+                return null;
+            }
             index += token.length();
             return value;
         }
 
         private String parseNumber() {
             int start = index;
-            while (index < source.length() && (Character.isDigit(source.charAt(index)) || "+-.eE".indexOf(source.charAt(index)) >= 0)) index++;
+            while (index < source.length() && (Character.isDigit(source.charAt(index))
+                    || "+-.eE".indexOf(source.charAt(index)) >= 0)) {
+                index++;
+            }
             return index == start ? null : source.substring(start, index);
         }
 
@@ -131,6 +137,9 @@ public final class SettingsCodec {
 
         private char peek() { return index < source.length() ? source.charAt(index) : '\u0000'; }
         private char next() { return index < source.length() ? source.charAt(index++) : '\u0000'; }
-        private void skipWhitespace() { while (index < source.length() && Character.isWhitespace(source.charAt(index))) index++; }
+
+        private void skipWhitespace() {
+            while (index < source.length() && Character.isWhitespace(source.charAt(index))) index++;
+        }
     }
 }

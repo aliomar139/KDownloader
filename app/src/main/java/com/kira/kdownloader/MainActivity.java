@@ -1,7 +1,6 @@
 package com.kira.kdownloader;
 
 import android.Manifest;
-import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Build;
@@ -18,7 +17,9 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.lifecycle.ViewModelProvider;
@@ -29,24 +30,21 @@ import com.kira.kdownloader.service.DownloadEvents;
 import com.kira.kdownloader.settings.AppTheme;
 import com.kira.kdownloader.settings.AppearanceSettings;
 import com.kira.kdownloader.settings.SettingsRepository;
-import com.kira.kdownloader.settings.platform.LanguageManager;
 import com.kira.kdownloader.settings.store.SharedPreferencesKeyValueStore;
 import com.kira.kdownloader.settings.ui.SettingsFragment;
 import com.kira.kdownloader.settings.ui.SettingsViewModel;
 import com.kira.kdownloader.ui.HistoryFragment;
 import com.kira.kdownloader.ui.HomeFragment;
 import com.kira.kdownloader.util.MotionPreferences;
+import com.kira.kdownloader.util.UrlExtractor;
 
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public final class MainActivity extends AppCompatActivity {
     private static final String STATE_SELECTED_TAB = "selected_tab";
     private static final String TAG_HOME = "home";
     private static final String TAG_HISTORY = "history";
     private static final String TAG_SETTINGS = "settings";
-    private static final Pattern URL_PATTERN = Pattern.compile("https?://\\S+");
 
     private final ActivityResultLauncher<String[]> permissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
@@ -62,28 +60,17 @@ public final class MainActivity extends AppCompatActivity {
     private int selectedTab = R.id.tab_home;
     private int renderedNightMode;
 
-    @Override protected void attachBaseContext(Context newBase) {
-        String languageTag = "";
-        try {
-            languageTag = new SettingsRepository(
-                    new SharedPreferencesKeyValueStore(newBase)).read()
-                    .getAppearance().getLanguageTag();
-        } catch (Throwable ignored) {
-            // The default locale is safe if preferences are unavailable during early startup.
-        }
-        super.attachBaseContext(LanguageManager.wrap(newBase, languageTag));
-    }
-
     @Override protected void onCreate(@Nullable Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
         launchAppearance = new SettingsRepository(
                 new SharedPreferencesKeyValueStore(this)).read().getAppearance();
         AppCompatDelegate.setDefaultNightMode(nightModeFor(launchAppearance.getTheme()));
-        EdgeToEdge.enable(this);
         settingsViewModel = new ViewModelProvider(this).get(SettingsViewModel.class);
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
         renderedNightMode = getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK;
+        matchSystemBarIcons();
 
         if (launchAppearance.getDynamicColor()) DynamicColors.applyToActivityIfAvailable(this);
         if (launchAppearance.getHighContrast()) {
@@ -92,8 +79,9 @@ public final class MainActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_main);
         applyWindowInsets(findViewById(R.id.fragment_container), findViewById(R.id.bottom_navigation));
-        readSharedUrl(getIntent());
-        requestRuntimePermissions();
+        // After a rotation the activity still holds the old share, which was already handled.
+        if (savedInstanceState == null) readSharedUrl(getIntent());
+        requestLegacyStoragePermission();
 
         bottomNavigation = findViewById(R.id.bottom_navigation);
         selectedTab = savedInstanceState == null
@@ -112,6 +100,7 @@ public final class MainActivity extends AppCompatActivity {
         int nightMode = configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK;
         if (nightMode == renderedNightMode || homeFragment == null) return;
         renderedNightMode = nightMode;
+        matchSystemBarIcons();
         reinflateContent();
     }
 
@@ -140,7 +129,6 @@ public final class MainActivity extends AppCompatActivity {
         sharedUrl = url == null ? "" : url;
         homeFragment.setInitialUrl(sharedUrl);
         bottomNavigation.setSelectedItemId(R.id.tab_home);
-        switchTab(R.id.tab_home, true);
     }
 
     private void installFragments(boolean firstCreation) {
@@ -215,14 +203,10 @@ public final class MainActivity extends AppCompatActivity {
     private void observeAppearance() {
         settingsViewModel.getSettingsLive().observe(this, settings -> {
             AppearanceSettings appearance = settings.getAppearance();
-            LanguageManager.apply(this, appearance.getLanguageTag());
             AppCompatDelegate.setDefaultNightMode(nightModeFor(appearance.getTheme()));
 
-            boolean localeNeedsRestart = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
-                    && !appearance.getLanguageTag().equals(launchAppearance.getLanguageTag());
             if (appearance.getDynamicColor() != launchAppearance.getDynamicColor()
-                    || appearance.getHighContrast() != launchAppearance.getHighContrast()
-                    || localeNeedsRestart) {
+                    || appearance.getHighContrast() != launchAppearance.getHighContrast()) {
                 recreate();
             }
         });
@@ -231,8 +215,7 @@ public final class MainActivity extends AppCompatActivity {
     private void updateHistoryBadge(Map<String, DownloadEvents.State> states) {
         int active = 0;
         for (DownloadEvents.State state : states.values()) {
-            if (state.getPhase() == DownloadEvents.Phase.PREPARING
-                    || state.getPhase() == DownloadEvents.Phase.RUNNING) active++;
+            if (state.isActive()) active++;
         }
         if (active == 0) bottomNavigation.removeBadge(R.id.tab_history);
         else bottomNavigation.getOrCreateBadge(R.id.tab_history).setNumber(active);
@@ -241,19 +224,24 @@ public final class MainActivity extends AppCompatActivity {
     private boolean readSharedUrl(@Nullable Intent intent) {
         if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())
                 || !"text/plain".equals(intent.getType())) return false;
-        String text = intent.getStringExtra(Intent.EXTRA_TEXT);
-        if (text == null) text = "";
-        Matcher matcher = URL_PATTERN.matcher(text);
-        sharedUrl = matcher.find() ? matcher.group() : text.trim();
+        sharedUrl = UrlExtractor.fromText(intent.getStringExtra(Intent.EXTRA_TEXT));
         return true;
     }
 
-    private void requestRuntimePermissions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissionLauncher.launch(new String[]{Manifest.permission.POST_NOTIFICATIONS});
-        } else if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+    /** Before Android 10 a download can only be saved with this permission. */
+    private void requestLegacyStoragePermission() {
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
             permissionLauncher.launch(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE});
         }
+    }
+
+    /** The app theme can differ from the system theme, and the bars must follow the app. */
+    private void matchSystemBarIcons() {
+        boolean light = renderedNightMode != Configuration.UI_MODE_NIGHT_YES;
+        WindowInsetsControllerCompat bars =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        bars.setAppearanceLightStatusBars(light);
+        bars.setAppearanceLightNavigationBars(light);
     }
 
     private static int nightModeFor(AppTheme theme) {

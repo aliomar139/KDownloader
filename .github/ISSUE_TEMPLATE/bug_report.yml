@@ -1,0 +1,36 @@
+name: Bug report
+description: Something in the app does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove cookies, tokens, private links and usernames before you post. Everything here is public.
+        If the link also fails in [yt-dlp](https://github.com/yt-dlp/yt-dlp) itself, please report it there.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw instead. Copy the full error text if there is one.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Example link
+      description: A public link that shows the problem, if it is about a download.
+  - type: input
+    id: app
+    attributes:
+      label: App and engine version
+      description: Settings > Advanced & About
+      placeholder: KDownloader 1.0 (1), yt-dlp 2026.08.30
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: Pixel 8, Android 16
+    validations:
+      required: true

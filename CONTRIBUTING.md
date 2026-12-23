@@ -13,7 +13,7 @@ Thanks for helping improve KDownloader.
 
 ## Development setup
 
-KDownloader requires JDK 17 and Android SDK 35. Open the repository in Android Studio or configure
+KDownloader requires JDK 17 and Android SDK 37. Open the repository in Android Studio or configure
 `local.properties`, then use the Gradle wrapper.
 
 Before submitting a pull request, run:
@@ -25,6 +25,29 @@ Before submitting a pull request, run:
 ```
 
 Use `gradlew.bat` on Windows.
+
+## Where things are
+
+Code lives in `app/src/main/java/com/kira/kdownloader/`; the README lists what each package holds.
+A download passes through them in this order:
+
+1. `ui/HomeFragment` takes the link, and `ui/HomeViewModel` asks `engine/DownloaderRepository` for
+   the available formats. `engine/FormatSelector` turns them into the choices on screen.
+2. `service/DownloadService` queues the choice, runs yt-dlp through `engine/`, and reports progress
+   through `service/DownloadEvents`, which the screens observe.
+3. `media/MediaStoreWriter` publishes the finished file, and `data/` records it for the History tab.
+
+| When you change | Also check |
+| --- | --- |
+| A table column in `data/` | Raise the version in `AppDatabase`, add a migration, and run `DownloadDaoTest` |
+| A setting | Its key in `SettingsKeys`, reading and writing in `SettingsRepository`, its row in `SettingsFragment`. A renamed or removed key needs a step in `SettingsMigration` |
+| Which file types are supported | Both `MediaExtensions` and `MediaMimeTypes` |
+| The bundled yt-dlp file | Its version and checksum in `app/build.gradle` |
+| Colors | Both `values/colors.xml` and `values-night/colors.xml` |
+
+Unit tests are in `app/src/test` and need no device. Tests in `app/src/androidTest` need one; run them
+with `./gradlew connectedDebugAndroidTest`. That command uninstalls the app from the device
+afterwards, including its history and settings.
 
 ## Pull requests
 
@@ -46,5 +69,5 @@ Use `gradlew.bat` on Windows.
 
 ## Legal
 
-By contributing, you agree that your contribution may be distributed under the repository's MIT
-License. Do not submit code or media you do not have permission to redistribute.
+By contributing, you agree that your contribution may be distributed under the repository's
+GPL-3.0 license. Do not submit code or media you do not have permission to redistribute.
