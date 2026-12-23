@@ -6,36 +6,49 @@
 
 **A private, on-device media downloader for Android, powered by yt-dlp and FFmpeg.**
 
+[![Build](https://github.com/aliomar139/KDownloader/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/aliomar139/KDownloader/actions/workflows/android.yml)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/about/versions/nougat)
-[![Java](https://img.shields.io/badge/Java-17-E76F00?style=flat-square&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/17/)
-[![yt-dlp](https://img.shields.io/badge/engine-yt--dlp-FF0000?style=flat-square)](https://github.com/yt-dlp/yt-dlp)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 
-<img src="app/src/main/res/drawable-nodpi/kdownloader_banner.png" alt="KDownloader — save it, keep it" width="420">
+<img src="docs/screenshots/downloading.png" alt="Home screen with 1080p, 720p and 480p choices for the film Tears of Steel, and an audio download at 19%" width="24%">
+<img src="docs/screenshots/history.png" alt="History tab listing saved films with their thumbnail, status and format" width="24%">
+<img src="docs/screenshots/settings.png" alt="Downloads and quality settings: default video quality, audio format and parallel downloads" width="24%">
+<img src="docs/screenshots/light.png" alt="The home screen in the light theme" width="24%">
 
 </div>
 
 ## About
 
-KDownloader turns a shared or pasted media link into a downloadable video or audio file. Extraction,
-format selection, conversion, and storage happen on the Android device; the app has no KDownloader
-account system, telemetry service, or media-processing backend.
+Paste a link, or share one from another app, and KDownloader shows which video qualities and audio it
+can save. Reading the link, downloading and converting all happen on the phone. There is no account,
+no tracking and no server of ours in between.
 
-The current integration targets are:
+It is made for YouTube, TikTok, Instagram and Facebook links. Many other sites that yt-dlp supports
+also work, but they are not tested regularly.
 
-- YouTube
-- TikTok
-- Instagram
-- Facebook
+- Video in the qualities the site offers, or audio as MP3, M4A, Opus or the original file
+- Several downloads at once, with progress and a cancel button in the app and in the notification
+- A searchable History, where you can open, share or delete what you saved
+- Wi-Fi only downloads, and an HTTP or SOCKS proxy
+- Light and dark themes, high contrast and reduced animations
 
-Website behavior changes frequently, so extraction depends on the bundled yt-dlp version and on the
-source being publicly accessible.
+## Install
+
+There is no ready-made APK yet, so for now you [build it yourself](#build). It runs on Android 7.0
+and newer, on ARM phones (32 and 64-bit) and x86_64 emulators.
 
 ## Use the app
 
-1. Paste a link or share one from another Android app.
-2. Tap **Get formats**, then choose a video quality or **Audio**.
-3. Follow the download in the app or from its notification. Open and share finished files from History, or find them under `Download/KDownloader`.
+1. Paste a link, or choose **Share > KDownloader** in another app.
+2. Tap **Get formats** and pick a quality or **Audio**.
+3. Find the file in **History**, or in `Download/KDownloader` on the phone.
+
+## Good to know
+
+- Sites change often, and a link can stop working until yt-dlp catches up. The app looks for a newer
+  yt-dlp by itself and installs it from the project's GitHub releases.
+- Private, age-restricted or login-only posts do not work, because the app has no sign-in.
+- TikTok, Instagram and Facebook links offer one video quality instead of a list.
 
 ## Technology
 
@@ -52,6 +65,22 @@ source being publicly accessible.
 
 Supported native ABIs: `armeabi-v7a`, `arm64-v8a`, and `x86_64`.
 
+## How it works
+
+The parts that took the most thought:
+
+- **Choosing formats.** Sites describe their files in very different ways: some leave out the codec,
+  and wide or vertical films do not have the usual heights. [FormatSelector](app/src/main/java/com/kira/kdownloader/engine/FormatSelector.java)
+  turns all of that into a short list a person can choose from.
+- **Downloads that survive.** One [queue](app/src/main/java/com/kira/kdownloader/service/DownloadQueue.java)
+  in a foreground service runs every download. If Android stops the app halfway, the next start marks
+  those downloads as failed and removes the leftovers.
+- **Files that stay readable.** Android lets an app read only its own entries in the Downloads
+  collection, and forgets who owns them when the app is removed. [MediaUris](app/src/main/java/com/kira/kdownloader/media/MediaUris.java)
+  finds the same files through the audio and video collections instead.
+- **Updating the engine safely.** The build stops if the bundled yt-dlp file does not match its
+  checksum, and the app never swaps the engine while a download is using it.
+
 ## Project layout
 
 ```text
@@ -67,23 +96,26 @@ app/src/main/java/com/kira/kdownloader/
 
 The app was first written in Kotlin and Compose. [The migration notes](docs/kotlin-to-java-migration.md) describe how it was moved to Java step by step.
 
-## Build and run on Android
+## Build
 
-Install Android Studio with SDK 37 and a JDK that supports Java 17. Open the repository in Android Studio so it can create `local.properties` for your SDK. For command-line builds, set `ANDROID_HOME` to the SDK directory or add `sdk.dir=/absolute/path/to/Android/sdk` to `local.properties`.
+You need JDK 17 and the Android SDK. [Android Studio](https://developer.android.com/studio) brings
+both: open the project in it and press **Run**.
 
-Run these commands from the repository root in PowerShell. On macOS or Linux, substitute `./gradlew` for `.\gradlew.bat`.
+On the command line, set `ANDROID_HOME` to your SDK folder first. Gradle downloads the missing SDK
+parts if you have accepted the SDK licenses.
+
+```bash
+# macOS and Linux
+./gradlew testDebugUnitTest assembleDebug
+```
 
 ```powershell
+# Windows
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
 
-Gradle verifies the bundled yt-dlp checksum before building. The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. Start an emulator or connect a device with USB debugging, then run:
-
-```powershell
-.\gradlew.bat installDebug
-```
-
-For a signed APK or app bundle, use **Build > Generate Signed Bundle / APK** in Android Studio with your own signing key.
+The APK is then at `app/build/outputs/apk/debug/app-debug.apk`. To put it on a connected phone with
+USB debugging turned on, run the `installDebug` task the same way. No signing key is needed.
 
 ## Permissions
 
@@ -99,20 +131,25 @@ For a signed APK or app bundle, use **Build > Generate Signed Bundle / APK** in 
 
 ## Privacy and responsible use
 
-KDownloader processes URLs and media on the device. It does not provide a hosted proxy, bypass
-access controls, or grant rights to download third-party content. Only download content you own or
-have permission to save, and follow the source website's terms and applicable law.
+Your phone talks to the sites directly, so they see your address as they would in a browser. The
+only other connection is to GitHub, to look for yt-dlp updates. History and settings stay on the phone.
+
+Only download what you own or are allowed to save, and follow the site's terms and the law where you
+live. The app does not get around paywalls or logins.
 
 ## Contributing
 
 Bug reports and focused pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before
-submitting a change.
+submitting a change. Please report security problems [in private](SECURITY.md). What changed is in the
+[changelog](CHANGELOG.md).
 
 ## Acknowledgements
 
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp)
 - [youtubedl-android](https://github.com/JunkFood02/youtubedl-android)
 - [FFmpeg](https://ffmpeg.org)
+- The films in the screenshots are open movies by the [Blender Foundation](https://studio.blender.org/films/),
+  shared under Creative Commons Attribution.
 
 ## License
 
