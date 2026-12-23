@@ -259,7 +259,7 @@ public final class DownloadService extends Service {
                     repository.cancel(job.processId);
                     return;
                 }
-                job.percent = Math.max(0, Math.min(100, (int) progress));
+                job.percent = (int) progress;
                 publish(job, DownloadEvents.Phase.RUNNING, etaSeconds);
                 main.post(() -> showNotification(false));
             });
@@ -342,8 +342,12 @@ public final class DownloadService extends Service {
             if (job.isStopped()) throw new EngineException("Download stopped");
             if (index > 0) clearTemporaryDirectory(outputDirectory);
             try {
+                String selector = attempt.getFormatSelector();
+                DownloadProgress total = new DownloadProgress(selector != null && selector.contains("+"));
                 repository.execute(repository.buildRequest(
-                        job.url, attempt, outputDirectory, job.title), job.processId, onProgress);
+                        job.url, attempt, outputDirectory, job.title), job.processId,
+                        (progress, etaSeconds, line) ->
+                                onProgress.onProgress(total.update(progress), etaSeconds, line));
 
                 File[] files = outputDirectory.listFiles();
                 List<File> outputs = files == null

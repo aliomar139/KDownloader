@@ -36,6 +36,8 @@ Nothing has been released yet. This is what the first release, 1.0, will contain
 - Downloads that were interrupted stayed unfinished in History. They are now marked as failed and
   their leftovers are removed.
 - Files that no longer exist could come back into History as completed downloads.
+- A finished download could fail with a database error when a deleted file had the same name.
+- The progress of high-quality videos jumped back when the sound started to download.
 - `./gradlew` could not be run on macOS and Linux after a fresh clone.
 
 ### Security
